@@ -23,6 +23,15 @@ const PATHS: Record<string, string[]> = {
   logout: ['M9 4H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h4', 'M16 17l5-5-5-5M21 12H9'],
   plug: ['M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5'],
   plus: ['M12 5v14M5 12h14'],
+  dashboard: ['M4 4h6v7H4zM14 4h6v4h-6zM14 12h6v8h-6zM4 15h6v5H4z'],
+  camera: ['M4 7h3l2-3h6l2 3h3a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1z', 'M12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z'],
+  search: ['M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14z', 'm20 20-4-4'],
+  bell: ['M6 9a6 6 0 0 1 12 0c0 6 2 7 2 7H4s2-1 2-7z', 'M10 20a2 2 0 0 0 4 0'],
+  upload: ['M12 16V4m-4 4 4-4 4 4', 'M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3'],
+  building: ['M4 21V9l8-5 8 5v12M9 21v-6h6v6'],
+  chevronLeft: ['m15 5-7 7 7 7'],
+  chevronRight: ['m9 5 7 7-7 7'],
+  briefcase: ['M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z', 'M9 8V5h6v3'],
 };
 
 /** Static SVG icons built from fixed path data (no innerHTML). */
@@ -36,7 +45,7 @@ const PATHS: Record<string, string[]> = {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.8"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
@@ -50,6 +59,6 @@ const PATHS: Record<string, string[]> = {
 })
 export class IconComponent {
   readonly name = input.required<string>();
-  readonly size = input(20);
+  readonly size = input(16);
   protected readonly paths = computed(() => PATHS[this.name()] ?? []);
 }

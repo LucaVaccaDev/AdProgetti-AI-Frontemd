@@ -11,8 +11,8 @@ import { AuthService } from '../../core/auth/auth.service';
   template: `
     <main class="login">
       <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-        <img class="login-logo" src="logo.png" alt="AD Progetti" width="120" height="65" />
-        <span class="overline">AD Progetti AI Hub</span>
+        <span class="login-logo"><img src="logo.png" alt="AD Progetti" width="72" height="39" /></span>
+        <span class="muted">Progetto Zio Pino</span>
         <h1>Accedi</h1>
 
         <label for="username">Nome utente</label>
@@ -32,15 +32,14 @@ import { AuthService } from '../../core/auth/auth.service';
     </main>
   `,
   styles: `
-    .login { min-height: 100vh; display: grid; place-items: center; padding: 20px;
-      background: linear-gradient(158deg, var(--sidebar), var(--sidebar-2) 55%, var(--sidebar)); }
-    .login-card { width: min(400px, 100%); background: #fff; border-radius: var(--radius);
-      padding: 30px 28px; display: flex; flex-direction: column; gap: 8px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }
-    .login-logo { align-self: flex-start; height: 56px; width: auto; margin-bottom: 6px; }
-    h1 { font-size: 26px; margin: 0 0 8px; }
-    label { font-size: 12px; font-weight: 700; margin-top: 6px; }
-    .btn { margin-top: 14px; min-height: 42px; }
+    .login { min-height: 100vh; display: grid; place-items: center; padding: var(--s2); }
+    .login-card { width: min(400px, 100%); background: var(--surface); border-radius: var(--radius-card);
+      padding: var(--s4); display: flex; flex-direction: column; gap: var(--s1); }
+    .login-logo { width: 88px; height: 88px; border-radius: 50%; background: var(--ad-blue); display: grid; place-items: center; margin-bottom: var(--s1); }
+    .login-logo img { width: 56px; height: auto; }
+    h1 { font-size: 34px; letter-spacing: -0.02em; margin: 0 0 var(--s1); }
+    label { margin-top: var(--s1); }
+    .btn { margin-top: var(--s2); }
   `,
 })
 export class LoginPage {

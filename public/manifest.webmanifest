@@ -1,11 +1,11 @@
 {
-  "name": "AD Progetti AI Hub",
-  "short_name": "AI Hub",
+  "name": "Progetto Zio Pino",
+  "short_name": "Zio Pino",
   "description": "Hub di lavoro di AD Progetti",
   "lang": "it",
   "display": "standalone",
-  "theme_color": "#0e2035",
-  "background_color": "#f6f8fb",
+  "theme_color": "#004890",
+  "background_color": "#eef0f3",
   "scope": "./",
   "start_url": "./",
   "icons": [

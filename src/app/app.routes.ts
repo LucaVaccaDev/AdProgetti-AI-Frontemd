@@ -1,5 +1,13 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guard';
+import type { SectionData } from './features/section/section.page';
+
+const section = (path: string, data: SectionData, anyOf?: readonly string[]) => ({
+  path,
+  data,
+  canActivate: anyOf ? [permissionGuard(...anyOf)] : [],
+  loadComponent: () => import('./features/section/section.page').then((m) => m.SectionPage),
+});
 
 export const routes: Routes = [
   {
@@ -13,6 +21,78 @@ export const routes: Routes = [
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
+      section(
+        'segreteria',
+        {
+          category: 'Segreteria',
+          title: 'Protocollo',
+          actions: ['Registro Excel', 'Protocolla ora'],
+          tabs: ['Da verificare', 'Protocollate oggi', 'Non associate', 'Escluse', 'Quarantena', 'Annullati'],
+          summary: 'Le email che l’AI non ha protocollato da sola compaiono qui, con la proposta di commessa e fase da confermare.',
+          release: 2,
+        },
+        ['PROTOCOL_READ'],
+      ),
+      section(
+        'gare',
+        {
+          category: 'Gare',
+          title: 'Gare a cui puoi partecipare',
+          actions: ['Gare in preparazione', 'Carica gara'],
+          tabs: ['Tutte le compatibili', 'Da solo', 'Con RTP', 'Da verificare', 'Appalti integrati su segnalazione', 'Scartate'],
+          summary: 'Le gare compatibili con i requisiti dello studio compaiono qui, con compatibilità e modalità di partecipazione.',
+          release: 5,
+        },
+        ['TENDERS_WORK', 'TENDERS_ALL'],
+      ),
+      section('bim', {
+        category: 'BIM',
+        title: 'Modellazione impianti',
+        actions: ['Copia contesto commessa', 'Modellazione BIM'],
+        summary: 'Stato della postazione, contesto della commessa e registro delle operazioni BIM.',
+        release: 7,
+      }),
+      section(
+        'foto',
+        {
+          category: 'Foto',
+          title: 'Ritocco rapido',
+          actions: ['Fotoinserimento', 'Carica foto'],
+          summary: 'Confronto tra foto originale e anteprima ritoccata, operazioni e quota immagini del mese.',
+          release: 6,
+        },
+        ['AI_USE'],
+      ),
+      section(
+        'chat',
+        {
+          category: 'Ricerca e chat',
+          title: 'Alfonzo',
+          actions: ['Nuova chat'],
+          tabs: ['Archivio studio · AI locale', 'Ricerca generale · online'],
+          summary: 'Conversazioni personali con Alfonzo, con riferimenti numerati e fonti cliccabili.',
+          release: 3,
+        },
+        ['AI_USE'],
+      ),
+      section('calendario', {
+        category: 'Studio',
+        title: 'Calendario',
+        actions: ['Nuovo appuntamento'],
+        tabs: ['Mese', 'Settimana', 'Giorno'],
+        summary: 'Impegni dello studio per tipo (DL, appuntamenti, gare, amministrazione), con storico delle modifiche.',
+      }),
+      section('commesse', {
+        category: 'Studio',
+        title: 'Commesse',
+        tabs: ['Attivate', 'Non attivate'],
+        summary: 'Commesse rilevate dal NAS, con fase, responsabile e avanzamento.',
+      }),
+      {
+        path: 'amministrazione',
+        canActivate: [permissionGuard('USERS_MANAGE', 'SETTINGS_MANAGE', 'SYSTEM_READ', 'AI_USAGE_READ', 'INTEGRATIONS_MANAGE')],
+        loadComponent: () => import('./features/admin/admin.page').then((m) => m.AdminPage),
+      },
       {
         path: 'admin/users',
         canActivate: [permissionGuard('USERS_MANAGE')],

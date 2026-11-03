@@ -2,29 +2,26 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { User } from '../../core/auth/auth.models';
-import { ROLE_LABELS } from '../../layout/shell.component';
+import { ROLE_LABELS } from '../../core/nav/nav.config';
+import { PageHeaderComponent } from '../../core/ui/page-header.component';
 
 @Component({
   selector: 'app-users-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PageHeaderComponent],
   template: `
-    <header class="hero">
-      <div>
-        <span class="overline">Amministrazione</span>
-        <h1>Utenti</h1>
-      </div>
+    <app-page-header category="Amministrazione" title="Utenti e ruoli">
       <button class="btn btn-primary" type="button" (click)="creating.set(!creating())">
         {{ creating() ? 'Annulla' : 'Nuovo utente' }}
       </button>
-    </header>
+    </app-page-header>
 
     @if (message()) {
       <p class="form-error" role="alert">{{ message() }}</p>
     }
 
     @if (creating()) {
-      <form class="panel create" [formGroup]="form" (ngSubmit)="create()" novalidate>
+      <form class="card create" [formGroup]="form" (ngSubmit)="create()" novalidate>
         <div class="grid">
           <div><label for="u-username">Nome utente</label>
             <input id="u-username" formControlName="username" autocomplete="off" /></div>
@@ -48,7 +45,7 @@ import { ROLE_LABELS } from '../../layout/shell.component';
       </form>
     }
 
-    <section class="panel table-wrap">
+    <section class="card table-wrap">
       <table>
         <thead><tr><th>Utente</th><th>Ruoli</th><th>Stato</th><th></th></tr></thead>
         <tbody>
@@ -81,23 +78,21 @@ import { ROLE_LABELS } from '../../layout/shell.component';
     </section>
   `,
   styles: `
-    .hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
-    .hero h1 { font-size: 27px; margin: 4px 0 0; }
-    .create { padding: 16px; margin-bottom: 16px; display: grid; gap: 12px; }
-    .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-    fieldset { border: 1px solid var(--border); border-radius: 8px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
-    legend { font-size: 12px; font-weight: 700; padding: 0 6px; }
-    .check { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin: 0; }
-    .check input { width: auto; }
+    .create { margin-bottom: var(--s2); display: grid; gap: var(--s2); }
+    .grid { display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+    fieldset { border: 0; border-radius: var(--radius-small); background: var(--surface-muted); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); padding: var(--s2); margin: 0; }
+    legend { font-size: 12px; padding: 0 var(--s1); color: var(--text-muted); }
+    .check { display: inline-flex; align-items: center; gap: var(--s1); color: var(--text); font-size: 14px; margin: 0; }
+    .check input { width: auto; height: auto; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: middle; }
-    th { font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
-    small, .muted { color: var(--muted); }
-    .actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
-    .tag.off { background: #fbe9e7; color: #b3321f; }
-    .inline { display: flex; gap: 8px; max-width: 420px; }
-    .reset-row td { background: var(--canvas); }
+    table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; padding: var(--s2); border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { font-size: 12px; font-weight: 400; color: var(--text-muted); }
+    small, .muted { color: var(--text-muted); }
+    .actions { display: flex; gap: var(--s1); justify-content: flex-end; flex-wrap: wrap; }
+    .tag.off { background: var(--surface-muted); color: var(--text-muted); }
+    .inline { display: flex; gap: var(--s1); max-width: 420px; }
+    .reset-row td { background: var(--surface-selected); }
   `,
 })
 export class UsersPage implements OnInit {

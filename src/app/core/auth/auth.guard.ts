@@ -8,12 +8,13 @@ export const authGuard: CanActivateFn = () => {
   return auth.isAuthenticated() ? true : inject(Router).createUrlTree(['/login']);
 };
 
-export const permissionGuard = (permission: string): CanActivateFn => () => {
+/** Allows the route when the user holds at least one of the listed permissions. */
+export const permissionGuard = (...permissions: string[]): CanActivateFn => () => {
   const auth = inject(AuthService);
   if (!auth.isAuthenticated()) {
     return inject(Router).createUrlTree(['/login']);
   }
-  return auth.hasPermission(permission) ? true : inject(Router).createUrlTree(['/']);
+  return permissions.some((p) => auth.hasPermission(p)) ? true : inject(Router).createUrlTree(['/']);
 };
 
 export const guestGuard: CanActivateFn = () => {
