@@ -14,7 +14,7 @@ interface AdminArea {
 const AREAS: readonly AdminArea[] = [
   { title: 'Utenti e ruoli', brief: 'Creazione utenti, ruoli combinabili, autenticazione a due fattori.', link: '/admin/users', permission: 'USERS_MANAGE' },
   { title: 'Utenti online', brief: 'Chi è collegato, con ultimo accesso.' },
-  { title: 'Agenti Outlook', brief: 'Uno per PC: stato, ultimo contatto, messaggi acquisiti.' },
+  { title: 'Caselle email', brief: 'Una per casella: connessa, ultimo controllo, messaggi acquisiti, errori.' },
   { title: 'Modelli AI', brief: 'Modelli installati, assegnazione alle funzioni, test rapido.' },
   { title: 'FreeLLMAPI e quote', brief: 'Gruppi testo e immagini, riserva mensile, ripartizione per utente.' },
   { title: 'NAS e percorsi', brief: 'Percorsi ammessi, cartelle escluse, file certificazioni.' },

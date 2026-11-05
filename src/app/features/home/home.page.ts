@@ -88,7 +88,7 @@ type EdgeState = 'unknown' | 'connected' | 'disconnected';
         <span><i class="dot" [class.on]="edge() === 'connected'"></i>{{ edgeLabel() }}</span>
         <span><i class="dot"></i>NAS non disponibile</span>
         <span><i class="dot"></i>AI locale non disponibile</span>
-        <span><i class="dot"></i>Agenti Outlook non disponibili</span>
+        <span><i class="dot"></i>Caselle email non collegate</span>
         <span><i class="dot"></i>Registro Excel non disponibile</span>
       </section>
     }
