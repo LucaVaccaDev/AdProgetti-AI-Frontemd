@@ -10,9 +10,10 @@ interface AdminArea {
   permission?: string;
 }
 
-// docs/MENU_E_PAGINE.md §11. Only "Utenti e ruoli" and "Modelli AI" exist today; the rest is listed without pretending to work.
+// docs/MENU_E_PAGINE.md §11. Only "Utenti e ruoli", "Modelli AI" and "Lavori" exist today; the rest is listed without pretending to work.
 const AREAS: readonly AdminArea[] = [
   { title: 'Utenti e ruoli', brief: 'Creazione utenti, ruoli combinabili, autenticazione a due fattori.', link: '/admin/users', permission: 'USERS_MANAGE' },
+  { title: 'Lavori', brief: 'Coda dei lavori dello studio, esiti, errori e pianificazioni (14:30 e 18:30).', link: '/admin/jobs', permission: 'SYSTEM_READ' },
   { title: 'Utenti online', brief: 'Chi è collegato, con ultimo accesso.' },
   { title: 'Caselle email', brief: 'Una per casella: connessa, ultimo controllo, messaggi acquisiti, errori.' },
   { title: 'Modelli AI', brief: 'Modelli installati, assegnazione alle funzioni, test rapido.', link: '/admin/ai-models', permission: 'SYSTEM_READ' },

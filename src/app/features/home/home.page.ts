@@ -3,7 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
-import { SystemService, SystemStatus } from '../../core/system/system.service';
+import { JobsResponse, SystemService, SystemStatus } from '../../core/system/system.service';
 import { ROLE_LABELS } from '../../core/nav/nav.config';
 import { MonthCalendarComponent } from '../../core/ui/calendar.component';
 import { IconComponent } from '../../core/ui/icon.component';
@@ -86,6 +86,7 @@ type EdgeState = 'unknown' | 'connected' | 'disconnected';
       <section class="card system row" aria-label="Sistema">
         <b>Sistema</b>
         <span><i class="dot" [class.on]="edge() === 'connected'"></i>{{ edgeLabel() }}</span>
+        <span><i class="dot" [class.on]="jobsKnown()"></i>{{ jobsLabel() }}</span>
         <span><i class="dot"></i>NAS non disponibile</span>
         <span><i class="dot" [class.on]="aiUp()"></i>{{ aiLabel() }}</span>
         <span><i class="dot"></i>Caselle email non collegate</span>
@@ -135,6 +136,15 @@ export class HomePage {
   protected readonly edge = computed((): EdgeState => {
     const s = this.status();
     return !s ? 'unknown' : s.edgeConnected ? 'connected' : 'disconnected';
+  });
+  private readonly jobs = toSignal(
+    inject(SystemService).jobs().pipe(catchError(() => of<JobsResponse | null>(null))),
+    { initialValue: undefined },
+  );
+  protected readonly jobsKnown = computed(() => !!this.jobs()?.available);
+  protected readonly jobsLabel = computed(() => {
+    const c = this.jobs()?.data?.counts;
+    return c ? `Lavori: ${c.queued} in coda, ${c.running} in corso` : 'Lavori: nessun dato';
   });
   private readonly ollama = computed(() => {
     const s = this.status();

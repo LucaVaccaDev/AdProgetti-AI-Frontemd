@@ -103,6 +103,11 @@ export const routes: Routes = [
         canActivate: [permissionGuard('SYSTEM_READ')],
         loadComponent: () => import('./features/admin/ai-models.page').then((m) => m.AiModelsPage),
       },
+      {
+        path: 'admin/jobs',
+        canActivate: [permissionGuard('SYSTEM_READ')],
+        loadComponent: () => import('./features/admin/jobs.page').then((m) => m.JobsPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

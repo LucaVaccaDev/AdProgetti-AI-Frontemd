@@ -62,6 +62,41 @@ export interface AiModelAssignResult {
   previousModel: string | null;
 }
 
+export interface JobItem {
+  id: string;
+  type: string;
+  status: 'QUEUED' | 'RUNNING' | 'SUCCEEDED' | 'FAILED' | 'CANCELLED';
+  attempts: number;
+  maxAttempts: number;
+  createdAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  errorCode: string | null;
+  requestedBy: string | null;
+  cancellable: boolean;
+}
+
+export interface JobSchedule {
+  name: string;
+  jobType: string;
+  enabled: boolean;
+  zone: string;
+  times: string[];
+  lastSlot: string | null;
+}
+
+export interface JobsData {
+  counts: { queued: number; running: number; succeededLast24h: number; failedLast24h: number };
+  recent: JobItem[];
+  schedules: JobSchedule[];
+}
+
+export interface JobsResponse {
+  available: boolean;
+  updatedAt: string | null;
+  data: JobsData | null;
+}
+
 const TERMINAL: readonly CommandStatus[] = ['SUCCEEDED', 'FAILED', 'REJECTED', 'EXPIRED'];
 
 /** Real state of the studio (Edge) and local AI models, relayed by the Hub. Nothing here is simulated. */
@@ -87,6 +122,18 @@ export class SystemService {
 
   assign(fn: AiFunction, model: string): Observable<string> {
     return this.http.put<{ commandId: string }>('/api/ai/assignments', { function: fn, model }).pipe(map((r) => r.commandId));
+  }
+
+  jobs(): Observable<JobsResponse> {
+    return this.http.get<JobsResponse>('/api/jobs');
+  }
+
+  runJob(type: string): Observable<string> {
+    return this.http.post<{ commandId: string }>('/api/jobs/run', { type }).pipe(map((r) => r.commandId));
+  }
+
+  cancelJob(id: string): Observable<string> {
+    return this.http.post<{ commandId: string }>(`/api/jobs/${id}/cancel`, {}).pipe(map((r) => r.commandId));
   }
 
   /** Polls the command until it reaches a final state (the Edge may be slow or offline: EXPIRED ends it). */
@@ -118,6 +165,10 @@ export const COMMAND_ERRORS: Readonly<Record<string, string>> = {
   NOT_TESTABLE: 'Questa funzione non ha un test rapido.',
   UNSUPPORTED: 'Operazione non supportata.',
   POLICY: 'Operazione non consentita dalle regole dello studio.',
+  NOT_ALLOWED: 'Questo tipo di lavoro non si può avviare a mano.',
+  NOT_FOUND: 'Lavoro non trovato.',
+  ALREADY_FINISHED: 'Il lavoro è già terminato.',
+  NOT_CANCELLABLE: 'Questo lavoro non si può annullare mentre è in corso.',
   EXPIRED: 'Lo studio non ha risposto in tempo (non collegato?).',
 };
 
@@ -127,3 +178,25 @@ export function describeFailure(c: CommandView): string {
   }
   return (c.errorCode && COMMAND_ERRORS[c.errorCode]) || 'Operazione non riuscita.';
 }
+
+export const JOB_LABELS: Readonly<Record<string, string>> = {
+  SYSTEM_SELFCHECK: 'Controllo del sistema',
+  PROTOCOL_RUN: 'Elaborazione del protocollo',
+  INDEX_NAS: 'Indicizzazione NAS',
+  FETCH_EMAIL: 'Acquisizione email',
+  FETCH_PEC: 'Acquisizione PEC',
+  CLASSIFY_EMAIL: 'Classificazione email',
+  SYNC_EXCEL: 'Sincronizzazione Excel',
+  CHECK_TENDERS: 'Controllo gare',
+};
+
+export const JOB_STATUS_LABELS: Readonly<Record<string, string>> = {
+  QUEUED: 'In coda',
+  RUNNING: 'In corso',
+  SUCCEEDED: 'Riuscito',
+  FAILED: 'Fallito',
+  CANCELLED: 'Annullato',
+};
+
+/** Job types an administrator can start by hand (the Edge keeps its own whitelist and refuses the others). */
+export const MANUAL_JOB_TYPES: readonly string[] = ['SYSTEM_SELFCHECK'];
