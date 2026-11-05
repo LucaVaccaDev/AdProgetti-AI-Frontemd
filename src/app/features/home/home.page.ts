@@ -87,7 +87,7 @@ type EdgeState = 'unknown' | 'connected' | 'disconnected';
         <b>Sistema</b>
         <span><i class="dot" [class.on]="edge() === 'connected'"></i>{{ edgeLabel() }}</span>
         <span><i class="dot" [class.on]="jobsKnown()"></i>{{ jobsLabel() }}</span>
-        <span><i class="dot"></i>NAS non disponibile</span>
+        <span><i class="dot" [class.on]="nasState() === 'UP'"></i>{{ nasLabel() }}</span>
         <span><i class="dot" [class.on]="aiUp()"></i>{{ aiLabel() }}</span>
         <span><i class="dot"></i>Caselle email non collegate</span>
         <span><i class="dot"></i>Registro Excel non disponibile</span>
@@ -149,6 +149,19 @@ export class HomePage {
   private readonly ollama = computed(() => {
     const s = this.status();
     return s?.edgeConnected ? s.edgeServices.find((x) => x.name.toLowerCase() === 'ollama')?.state : undefined;
+  });
+  protected readonly nasState = computed(() => {
+    const s = this.status();
+    return s?.edgeConnected ? s.edgeServices.find((x) => x.name === 'nas')?.state : undefined;
+  });
+  protected readonly nasLabel = computed(() => {
+    switch (this.nasState()) {
+      case 'UP': return 'NAS collegato';
+      case 'DEGRADED': return 'NAS parzialmente raggiungibile';
+      case 'DOWN': return 'NAS non raggiungibile';
+      case 'NOT_CONFIGURED': return 'NAS non configurato';
+      default: return 'NAS non disponibile';
+    }
   });
   protected readonly aiUp = computed(() => this.ollama() === 'UP');
   protected readonly aiLabel = computed(() => {
