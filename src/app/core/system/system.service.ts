@@ -1,0 +1,129 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable, filter, map, switchMap, take, takeWhile, timer } from 'rxjs';
+
+export type ServiceState = 'UP' | 'DOWN' | 'DEGRADED' | 'NOT_CONFIGURED';
+
+export interface ServiceStatus {
+  name: string;
+  state: ServiceState;
+  detail: string | null;
+}
+
+export interface SystemStatus {
+  edgeConnected: boolean;
+  edgeLastSeenAt: string | null;
+  edgeVersion: string | null;
+  edgeServices: ServiceStatus[];
+}
+
+export type AiFunction = 'CLASSIFICATION' | 'EXTRACTION' | 'ANALYSIS' | 'DRAFTING' | 'IMAGES' | 'EMBEDDING';
+
+export interface AiModel {
+  name: string;
+  sizeBytes: number;
+  memoryBytes: number;
+  loaded: boolean;
+}
+
+export interface AiModelsData {
+  models: AiModel[];
+  assignments: Partial<Record<AiFunction, string>>;
+}
+
+export interface AiModelsResponse {
+  available: boolean;
+  updatedAt: string | null;
+  data: AiModelsData | null;
+}
+
+export type CommandStatus = 'PENDING' | 'SENT' | 'ACKED' | 'SUCCEEDED' | 'FAILED' | 'REJECTED' | 'EXPIRED';
+
+export interface CommandView<R = unknown> {
+  id: string;
+  type: string;
+  status: CommandStatus;
+  result: R | null;
+  errorCode: string | null;
+}
+
+export interface AiModelTestResult {
+  model: string;
+  function: AiFunction;
+  ok: boolean;
+  latencyMs: number;
+  tokensPerSecond: number;
+  error: string | null;
+}
+
+export interface AiModelAssignResult {
+  function: AiFunction;
+  model: string;
+  previousModel: string | null;
+}
+
+const TERMINAL: readonly CommandStatus[] = ['SUCCEEDED', 'FAILED', 'REJECTED', 'EXPIRED'];
+
+/** Real state of the studio (Edge) and local AI models, relayed by the Hub. Nothing here is simulated. */
+@Injectable({ providedIn: 'root' })
+export class SystemService {
+  private readonly http = inject(HttpClient);
+
+  status(): Observable<SystemStatus> {
+    return this.http.get<SystemStatus>('/api/system/status');
+  }
+
+  models(): Observable<AiModelsResponse> {
+    return this.http.get<AiModelsResponse>('/api/ai/models');
+  }
+
+  refreshModels(): Observable<string> {
+    return this.http.post<{ commandId: string }>('/api/ai/models/refresh', {}).pipe(map((r) => r.commandId));
+  }
+
+  testModel(model: string, fn: AiFunction): Observable<string> {
+    return this.http.post<{ commandId: string }>('/api/ai/models/test', { model, function: fn }).pipe(map((r) => r.commandId));
+  }
+
+  assign(fn: AiFunction, model: string): Observable<string> {
+    return this.http.put<{ commandId: string }>('/api/ai/assignments', { function: fn, model }).pipe(map((r) => r.commandId));
+  }
+
+  /** Polls the command until it reaches a final state (the Edge may be slow or offline: EXPIRED ends it). */
+  await<R>(commandId: string, intervalMs = 1000, maxPolls = 180): Observable<CommandView<R>> {
+    return timer(0, intervalMs).pipe(
+      take(maxPolls),
+      switchMap(() => this.http.get<CommandView<R>>(`/api/commands/${commandId}`)),
+      takeWhile((c) => !TERMINAL.includes(c.status), true),
+      filter((c) => TERMINAL.includes(c.status)),
+      take(1),
+    );
+  }
+}
+
+export const AI_FUNCTIONS: readonly { code: AiFunction; label: string }[] = [
+  { code: 'CLASSIFICATION', label: 'Classificazione email' },
+  { code: 'EXTRACTION', label: 'Estrazione dati' },
+  { code: 'ANALYSIS', label: 'Analisi documenti' },
+  { code: 'DRAFTING', label: 'Redazione bozze' },
+  { code: 'IMAGES', label: 'Immagini' },
+  { code: 'EMBEDDING', label: 'Ricerca (embedding)' },
+];
+
+export const COMMAND_ERRORS: Readonly<Record<string, string>> = {
+  MODEL_NOT_INSTALLED: 'Il modello non è installato sul Mac dello studio.',
+  AI_UNAVAILABLE: 'L’AI locale non risponde.',
+  INVALID_OUTPUT: 'Il modello ha risposto in modo non valido.',
+  NOT_ASSIGNED: 'Nessun modello assegnato a questa funzione.',
+  NOT_TESTABLE: 'Questa funzione non ha un test rapido.',
+  UNSUPPORTED: 'Operazione non supportata.',
+  POLICY: 'Operazione non consentita dalle regole dello studio.',
+  EXPIRED: 'Lo studio non ha risposto in tempo (non collegato?).',
+};
+
+export function describeFailure(c: CommandView): string {
+  if (c.status === 'EXPIRED') {
+    return COMMAND_ERRORS['EXPIRED'];
+  }
+  return (c.errorCode && COMMAND_ERRORS[c.errorCode]) || 'Operazione non riuscita.';
+}

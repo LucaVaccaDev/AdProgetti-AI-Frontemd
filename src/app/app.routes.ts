@@ -98,6 +98,11 @@ export const routes: Routes = [
         canActivate: [permissionGuard('USERS_MANAGE')],
         loadComponent: () => import('./features/admin/users.page').then((m) => m.UsersPage),
       },
+      {
+        path: 'admin/ai-models',
+        canActivate: [permissionGuard('SYSTEM_READ')],
+        loadComponent: () => import('./features/admin/ai-models.page').then((m) => m.AiModelsPage),
+      },
     ],
   },
   { path: '**', redirectTo: '' },

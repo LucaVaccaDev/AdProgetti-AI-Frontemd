@@ -1,9 +1,9 @@
-import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
-import { catchError, map, of } from 'rxjs';
+import { catchError, of } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
+import { SystemService, SystemStatus } from '../../core/system/system.service';
 import { ROLE_LABELS } from '../../core/nav/nav.config';
 import { MonthCalendarComponent } from '../../core/ui/calendar.component';
 import { IconComponent } from '../../core/ui/icon.component';
@@ -87,7 +87,7 @@ type EdgeState = 'unknown' | 'connected' | 'disconnected';
         <b>Sistema</b>
         <span><i class="dot" [class.on]="edge() === 'connected'"></i>{{ edgeLabel() }}</span>
         <span><i class="dot"></i>NAS non disponibile</span>
-        <span><i class="dot"></i>AI locale non disponibile</span>
+        <span><i class="dot" [class.on]="aiUp()"></i>{{ aiLabel() }}</span>
         <span><i class="dot"></i>Caselle email non collegate</span>
         <span><i class="dot"></i>Registro Excel non disponibile</span>
       </section>
@@ -128,13 +128,27 @@ export class HomePage {
   );
   protected readonly showSystem = computed(() => this.auth.hasPermission('SYSTEM_READ'));
 
-  protected readonly edge = toSignal(
-    inject(HttpClient).get<{ edgeConnected: boolean }>('/api/system/status').pipe(
-      map((s): EdgeState => (s.edgeConnected ? 'connected' : 'disconnected')),
-      catchError(() => of<EdgeState>('unknown')),
-    ),
-    { initialValue: 'unknown' as EdgeState },
+  private readonly status = toSignal(
+    inject(SystemService).status().pipe(catchError(() => of<SystemStatus | null>(null))),
+    { initialValue: undefined },
   );
+  protected readonly edge = computed((): EdgeState => {
+    const s = this.status();
+    return !s ? 'unknown' : s.edgeConnected ? 'connected' : 'disconnected';
+  });
+  private readonly ollama = computed(() => {
+    const s = this.status();
+    return s?.edgeConnected ? s.edgeServices.find((x) => x.name.toLowerCase() === 'ollama')?.state : undefined;
+  });
+  protected readonly aiUp = computed(() => this.ollama() === 'UP');
+  protected readonly aiLabel = computed(() => {
+    switch (this.ollama()) {
+      case 'UP': return 'AI locale attiva';
+      case 'DOWN': return 'AI locale non risponde';
+      case 'DEGRADED': return 'AI locale con problemi';
+      default: return 'AI locale non disponibile';
+    }
+  });
   protected readonly edgeLabel = computed(() =>
     this.edge() === 'connected' ? 'Studio collegato' : this.edge() === 'disconnected' ? 'Studio non collegato' : 'Stato dello studio non disponibile',
   );

@@ -10,12 +10,12 @@ interface AdminArea {
   permission?: string;
 }
 
-// docs/MENU_E_PAGINE.md §11. Only "Utenti e ruoli" exists today; the rest is listed without pretending to work.
+// docs/MENU_E_PAGINE.md §11. Only "Utenti e ruoli" and "Modelli AI" exist today; the rest is listed without pretending to work.
 const AREAS: readonly AdminArea[] = [
   { title: 'Utenti e ruoli', brief: 'Creazione utenti, ruoli combinabili, autenticazione a due fattori.', link: '/admin/users', permission: 'USERS_MANAGE' },
   { title: 'Utenti online', brief: 'Chi è collegato, con ultimo accesso.' },
   { title: 'Caselle email', brief: 'Una per casella: connessa, ultimo controllo, messaggi acquisiti, errori.' },
-  { title: 'Modelli AI', brief: 'Modelli installati, assegnazione alle funzioni, test rapido.' },
+  { title: 'Modelli AI', brief: 'Modelli installati, assegnazione alle funzioni, test rapido.', link: '/admin/ai-models', permission: 'SYSTEM_READ' },
   { title: 'FreeLLMAPI e quote', brief: 'Gruppi testo e immagini, riserva mensile, ripartizione per utente.' },
   { title: 'NAS e percorsi', brief: 'Percorsi ammessi, cartelle escluse, file certificazioni.' },
   { title: 'Carte intestate e modelli', brief: 'Carte intestate, modelli Word, registro Excel.' },
