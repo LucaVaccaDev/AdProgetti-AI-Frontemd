@@ -7,9 +7,12 @@ import {
   AI_FUNCTIONS,
   AiFunction,
   AiModelAssignResult,
+  AiExternalTestResult,
   AiModelTestResult,
   AiModelsResponse,
   CommandView,
+  EXTERNAL_AI_DETAILS,
+  ServiceStatus,
   SystemService,
   describeFailure,
 } from '../../core/system/system.service';
@@ -93,6 +96,18 @@ export const formatSize = (bytes: number): string => (bytes >= GB ? `${(bytes / 
         </table>
       </section>
     }
+
+    <section class="card" aria-label="AI esterna gratuita">
+      <h2>AI esterna gratuita (FreeLLMAPI)</h2>
+      <p class="muted">Solo per la ricerca generale e il fotoritocco, mai per email, commesse o documenti dello studio. Le risposte portano l’etichetta «Fonte: servizi AI esterni gratuiti». Se non risponde o la quota è finita, la domanda passa all’AI locale.</p>
+      <p>
+        <span class="tag">{{ externalLabel() }}</span>
+        @if (externalDetail()) { <span class="muted"> {{ externalDetail() }}</span> }
+      </p>
+      @if (canManage()) {
+        <button class="btn" type="button" [disabled]="busy()" (click)="testExternal()">Prova FreeLLMAPI</button>
+      }
+    </section>
   `,
   styles: `
     h2 { font-size: 17px; margin-bottom: var(--s1); }
@@ -120,9 +135,38 @@ export class AiModelsPage implements OnInit {
     return at ? new Date(at).toLocaleString('it-IT') : '–';
   });
   protected readonly size = formatSize;
+  protected readonly external = signal<ServiceStatus | null>(null);
+  protected readonly externalLabel = computed(() => {
+    switch (this.external()?.state) {
+      case 'UP': return 'Collegato';
+      case 'DEGRADED': return 'Problema';
+      case 'DOWN': return 'Non risponde';
+      case 'NOT_CONFIGURED': return 'Non configurato';
+      default: return 'Stato sconosciuto';
+    }
+  });
+  protected readonly externalDetail = computed(() => {
+    const detail = this.external()?.detail;
+    return detail ? (EXTERNAL_AI_DETAILS[detail] ?? '') : '';
+  });
 
   ngOnInit(): void {
     this.load();
+    this.system.status().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (st) => this.external.set(st.edgeServices.find((x) => x.name === 'freellmapi') ?? null),
+      error: () => this.external.set(null),
+    });
+  }
+
+  protected testExternal(): void {
+    this.run<AiExternalTestResult>(this.system.testExternalAi(), '', (c) => {
+      const r = c.result;
+      if (r?.ok) {
+        this.say(`Prova riuscita: ${r.routedVia ?? 'servizio esterno'} in ${(r.latencyMs / 1000).toFixed(1)} s. Fonte: servizi AI esterni gratuiti.`, true);
+      } else {
+        this.say(`Prova non riuscita${r?.error ? `: ${EXTERNAL_AI_DETAILS[r.error] ?? r.error}` : ''}.`, false);
+      }
+    });
   }
 
   protected assigned(fn: AiFunction): string | undefined {

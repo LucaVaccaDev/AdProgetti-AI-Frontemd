@@ -62,6 +62,13 @@ export interface AiModelAssignResult {
   previousModel: string | null;
 }
 
+export interface AiExternalTestResult {
+  ok: boolean;
+  routedVia: string | null;
+  latencyMs: number;
+  error: string | null;
+}
+
 export interface JobItem {
   id: string;
   type: string;
@@ -138,6 +145,11 @@ export class SystemService {
     return this.http.put<{ commandId: string }>('/api/ai/assignments', { function: fn, model }).pipe(map((r) => r.commandId));
   }
 
+  /** Fixed harmless test of FreeLLMAPI (external free AI) through the Edge. */
+  testExternalAi(): Observable<string> {
+    return this.http.post<{ commandId: string }>('/api/ai/external/test', {}).pipe(map((r) => r.commandId));
+  }
+
   jobs(): Observable<JobsResponse> {
     return this.http.get<JobsResponse>('/api/jobs');
   }
@@ -175,6 +187,20 @@ export const AI_FUNCTIONS: readonly { code: AiFunction; label: string }[] = [
   { code: 'IMAGES', label: 'Immagini' },
   { code: 'EMBEDDING', label: 'Ricerca (embedding)' },
 ];
+
+/** Why FreeLLMAPI is not (yet) usable: detail codes of the Edge health check and test errors. */
+export const EXTERNAL_AI_DETAILS: Readonly<Record<string, string>> = {
+  NO_KEY: 'Chiave non ancora inserita nel portachiavi dell’Edge.',
+  KEY_REJECTED: 'FreeLLMAPI ha rifiutato la chiave.',
+  UNREACHABLE: 'FreeLLMAPI non risponde sul Mac dello studio.',
+  NOT_CONFIGURED: 'Non configurato.',
+  AUTH: 'FreeLLMAPI ha rifiutato la chiave.',
+  PROVIDER_QUOTA: 'Quota gratuita dei provider esaurita.',
+  AI_ERROR: 'Errore dei servizi esterni.',
+  AI_UNAVAILABLE: 'FreeLLMAPI non risponde sul Mac dello studio.',
+  AI_BAD_RESPONSE: 'Risposta non valida dai servizi esterni.',
+  BAD_REQUEST: 'Richiesta rifiutata dai servizi esterni.',
+};
 
 export const COMMAND_ERRORS: Readonly<Record<string, string>> = {
   MODEL_NOT_INSTALLED: 'Il modello non è installato sul Mac dello studio.',
