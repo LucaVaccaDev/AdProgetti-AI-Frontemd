@@ -97,6 +97,20 @@ export interface JobsResponse {
   data: JobsData | null;
 }
 
+export interface NasEntry {
+  name: string;
+  directory: boolean;
+  size: number;
+  modifiedAt: string;
+}
+
+export interface NasListResult {
+  path: string;
+  entries: NasEntry[];
+  total: number;
+  truncated: boolean;
+}
+
 const TERMINAL: readonly CommandStatus[] = ['SUCCEEDED', 'FAILED', 'REJECTED', 'EXPIRED'];
 
 /** Real state of the studio (Edge) and local AI models, relayed by the Hub. Nothing here is simulated. */
@@ -134,6 +148,11 @@ export class SystemService {
 
   cancelJob(id: string): Observable<string> {
     return this.http.post<{ commandId: string }>(`/api/jobs/${id}/cancel`, {}).pipe(map((r) => r.commandId));
+  }
+
+  /** Read-only listing of a NAS folder through the Edge; an empty path lists the allowed roots. */
+  nasList(path: string, offset: number, limit: number): Observable<string> {
+    return this.http.post<{ commandId: string }>('/api/nas/list', { path, offset, limit }).pipe(map((r) => r.commandId));
   }
 
   /** Polls the command until it reaches a final state (the Edge may be slow or offline: EXPIRED ends it). */
@@ -200,3 +219,23 @@ export const JOB_STATUS_LABELS: Readonly<Record<string, string>> = {
 
 /** Job types an administrator can start by hand (the Edge keeps its own whitelist and refuses the others). */
 export const MANUAL_JOB_TYPES: readonly string[] = ['SYSTEM_SELFCHECK'];
+
+/** Failures of nas.list; the codes come from the Edge and never contain a path. */
+export const NAS_ERRORS: Readonly<Record<string, string>> = {
+  INVALID_PATH: 'Percorso non valido.',
+  MODE_FORBIDDEN: 'Cartella non consentita.',
+  NOT_FOUND: 'Cartella non trovata.',
+  NO_PERMISSION: 'Il Mac dello studio non ha il permesso di leggere questa cartella.',
+  UNAVAILABLE: 'NAS non raggiungibile.',
+  NOT_CONFIGURED: 'NAS non configurato.',
+  TOO_MANY_ENTRIES: 'La cartella contiene troppi elementi per essere mostrata.',
+  IS_DIRECTORY: 'Percorso non valido.',
+  EXPIRED: 'Studio non collegato: lo studio non ha risposto in tempo.',
+};
+
+export function describeNasFailure(c: CommandView): string {
+  if (c.status === 'EXPIRED') {
+    return NAS_ERRORS['EXPIRED'];
+  }
+  return (c.errorCode && NAS_ERRORS[c.errorCode]) || 'Operazione non riuscita.';
+}

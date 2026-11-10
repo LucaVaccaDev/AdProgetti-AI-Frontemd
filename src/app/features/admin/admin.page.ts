@@ -18,7 +18,7 @@ const AREAS: readonly AdminArea[] = [
   { title: 'Caselle email', brief: 'Una per casella: connessa, ultimo controllo, messaggi acquisiti, errori.' },
   { title: 'Modelli AI', brief: 'Modelli installati, assegnazione alle funzioni, test rapido.', link: '/admin/ai-models', permission: 'SYSTEM_READ' },
   { title: 'FreeLLMAPI e quote', brief: 'Gruppi testo e immagini, riserva mensile, ripartizione per utente.' },
-  { title: 'NAS e percorsi', brief: 'Percorsi ammessi, cartelle escluse, file certificazioni.' },
+  { title: 'NAS e percorsi', brief: 'Cartelle ammesse in sola lettura e loro contenuto (nomi e dimensioni).', link: '/admin/nas', permission: 'SETTINGS_MANAGE' },
   { title: 'Carte intestate e modelli', brief: 'Carte intestate, modelli Word, registro Excel.' },
   { title: 'Backup', brief: 'Ultimo backup su NAS ed esterno, prove di ripristino.' },
   { title: 'Registro d’uso AI e audit', brief: 'Utilizzo dell’AI e azioni degli utenti, senza il contenuto delle chat.' },
