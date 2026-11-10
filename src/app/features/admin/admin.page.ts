@@ -14,6 +14,7 @@ interface AdminArea {
 const AREAS: readonly AdminArea[] = [
   { title: 'Utenti e ruoli', brief: 'Creazione utenti, ruoli combinabili, autenticazione a due fattori.', link: '/admin/users', permission: 'USERS_MANAGE' },
   { title: 'Lavori', brief: 'Coda dei lavori dello studio, esiti, errori e pianificazioni (14:30 e 18:30).', link: '/admin/jobs', permission: 'SYSTEM_READ' },
+  { title: 'Indice documenti', brief: 'Stato dell’indice dei PDF dell’archivio, aggiornamento e ricerca di prova.', link: '/admin/docs', permission: 'SETTINGS_MANAGE' },
   { title: 'Utenti online', brief: 'Chi è collegato, con ultimo accesso.' },
   { title: 'Caselle email', brief: 'Una per casella: connessa, ultimo controllo, messaggi acquisiti, errori.' },
   { title: 'Modelli AI', brief: 'Modelli installati, assegnazione alle funzioni, test rapido.', link: '/admin/ai-models', permission: 'SYSTEM_READ' },

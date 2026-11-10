@@ -104,6 +104,11 @@ export const routes: Routes = [
         loadComponent: () => import('./features/admin/ai-models.page').then((m) => m.AiModelsPage),
       },
       {
+        path: 'admin/docs',
+        canActivate: [permissionGuard('SETTINGS_MANAGE')],
+        loadComponent: () => import('./features/admin/docs.page').then((m) => m.DocsPage),
+      },
+      {
         path: 'admin/nas',
         canActivate: [permissionGuard('SETTINGS_MANAGE')],
         loadComponent: () => import('./features/admin/nas.page').then((m) => m.NasPage),

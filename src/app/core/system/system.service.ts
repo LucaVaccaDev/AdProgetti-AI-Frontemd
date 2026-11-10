@@ -118,6 +118,32 @@ export interface NasListResult {
   truncated: boolean;
 }
 
+export interface DocsHit {
+  path: string;
+  pageFrom: number;
+  pageTo: number;
+  snippet: string;
+  score: number;
+}
+
+export interface DocsStats {
+  documents: number;
+  indexed: number;
+  noText: number;
+  failed: number;
+  duplicates: number;
+  tooLarge: number;
+  chunks: number;
+  lastRunAt: string | null;
+  lastRunStatus: string | null;
+}
+
+export interface DocsSearchResult {
+  hits: DocsHit[];
+  semantic: boolean;
+  stats: DocsStats;
+}
+
 const TERMINAL: readonly CommandStatus[] = ['SUCCEEDED', 'FAILED', 'REJECTED', 'EXPIRED'];
 
 /** Real state of the studio (Edge) and local AI models, relayed by the Hub. Nothing here is simulated. */
@@ -165,6 +191,11 @@ export class SystemService {
   /** Read-only listing of a NAS folder through the Edge; an empty path lists the allowed roots. */
   nasList(path: string, offset: number, limit: number): Observable<string> {
     return this.http.post<{ commandId: string }>('/api/nas/list', { path, offset, limit }).pipe(map((r) => r.commandId));
+  }
+
+  /** Search in the document index on the Edge; an empty query returns only the state of the index. */
+  docsSearch(query: string, limit: number): Observable<string> {
+    return this.http.post<{ commandId: string }>('/api/docs/search', { query, limit }).pipe(map((r) => r.commandId));
   }
 
   /** Polls the command until it reaches a final state (the Edge may be slow or offline: EXPIRED ends it). */
