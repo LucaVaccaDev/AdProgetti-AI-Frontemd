@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageContext } from '../../core/ui/page-context';
@@ -12,6 +13,7 @@ const t = (id: string, o: Partial<Tender>): Tender => ({
 });
 
 function setup() {
+  TestBed.configureTestingModule({ providers: [provideRouter([])] });
   const fixture = TestBed.createComponent(GarePage);
   fixture.detectChanges();
   return { fixture, el: fixture.nativeElement as HTMLElement, store: TestBed.inject(TendersStore) };
@@ -37,6 +39,7 @@ describe('GarePage', () => {
   });
 
   it('with tender data shows cards, counts per filter, and filters the grid', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(GarePage);
     const store = TestBed.inject(TendersStore);
     store.available.set(true);
@@ -58,7 +61,7 @@ describe('GarePage', () => {
 
 describe('development-only routes', () => {
   it('the sample page /design is routed only in development', () => {
-    expect(devRoutes(true).map((r) => r.path)).toEqual(['design']);
+    expect(devRoutes(true).map((r) => r.path)).toEqual(['design', 'design/gara']);
     expect(devRoutes(false)).toEqual([]);
   });
 });

@@ -6,6 +6,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="body">
+      <div class="tags"><ng-content select="[heroTags]" /></div>
       <h2>{{ title() }}</h2>
       <div class="text"><ng-content /></div>
       <div class="actions"><ng-content select="[heroAction]" /></div>
@@ -15,6 +16,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
   styles: `
     :host { position: relative; display: block; overflow: hidden; padding: var(--s4); border-radius: var(--radius-card); background: var(--hero-gradient); }
     .body { position: relative; max-width: 640px; }
+    .tags:empty { display: none; }
     h2 { font-size: 30px; font-weight: 600; letter-spacing: -0.02em; }
     .text { margin-top: var(--s1); color: var(--text-2); font-size: 16px; }
     .actions { margin-top: var(--s2); display: flex; flex-wrap: wrap; gap: var(--s1); }

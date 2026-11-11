@@ -12,7 +12,12 @@ const section = (path: string, data: SectionData, anyOf?: readonly string[]) => 
 
 /** Routes that exist only in development (never in a production build). */
 export const devRoutes = (dev: boolean = isDevMode()): Routes =>
-  dev ? [{ path: 'design', loadComponent: () => import('./features/design/design.page').then((m) => m.DesignPage) }] : [];
+  dev
+    ? [
+        { path: 'design', loadComponent: () => import('./features/design/design.page').then((m) => m.DesignPage) },
+        { path: 'design/gara', loadComponent: () => import('./features/design/design-detail.page').then((m) => m.DesignDetailPage) },
+      ]
+    : [];
 
 export const routes: Routes = [
   {
@@ -42,7 +47,10 @@ export const routes: Routes = [
       {
         path: 'gare',
         canActivate: [permissionGuard('TENDERS_WORK', 'TENDERS_ALL')],
-        loadComponent: () => import('./features/gare/gare.page').then((m) => m.GarePage),
+        children: [
+          { path: '', pathMatch: 'full', loadComponent: () => import('./features/gare/gare.page').then((m) => m.GarePage) },
+          { path: ':id', loadComponent: () => import('./features/gare/gara.page').then((m) => m.GaraPage) },
+        ],
       },
       section('bim', {
         category: 'BIM',

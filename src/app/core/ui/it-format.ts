@@ -26,8 +26,8 @@ export const formatDayMonth = (iso: string): string => {
   return m && d ? `${d}/${m}` : iso;
 };
 
-/** Tender amounts as in MENU §12 and the screens: "€ 184.300", "€ 1,2 mln" from one million up. */
-export function formatAmount(n: number): string {
-  if (n >= 1_000_000) return `€ ${(n / 1_000_000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} mln`;
+/** Tender amounts as in MENU §12 and the screens: "€ 184.300", "€ 1,2 mln" from one million up; `compact=false` always writes the full figure (requirements). */
+export function formatAmount(n: number, compact = true): string {
+  if (compact && n >= 1_000_000) return `€ ${(n / 1_000_000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} mln`;
   return `€ ${n.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
 }

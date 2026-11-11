@@ -52,3 +52,56 @@ export function statusLabel(state: FeasibilityState, rtpRequirement?: string): s
     default: return 'Analisi in corso';
   }
 }
+
+export type CriticalityLevel = 'ALTA' | 'MEDIA' | 'BASSA';
+
+/** A criticality found in the tender documents (Allegato E.2). `source` names document, page and article. */
+export interface Criticality {
+  id: string;
+  level: CriticalityLevel;
+  title: string;
+  text: string;
+  source: string;
+  /** Quesito draft for the contracting authority, or a hint for the technical offer. */
+  action: 'QUESITO' | 'SPUNTO';
+}
+
+/** A document the system could not download (login, closed platform): the user uploads it by hand (Allegato E.2). */
+export interface MissingDocument {
+  id: string;
+  title: string;
+  text: string;
+}
+
+export type RequirementStatus = 'OK' | 'MISSING' | 'TO_VERIFY';
+
+export interface Requirement {
+  id: string;
+  status: RequirementStatus;
+  title: string;
+  /** Euro amounts for service/turnover requirements: the missing part is computed, never typed in. */
+  required?: number;
+  available?: number;
+  /** Free text for requirements without amounts (e.g. a qualification expiring). */
+  note?: string;
+}
+
+export interface ScoreEstimate {
+  total: number;
+  technical: { score: number; max: number; hint: string };
+  economic: { score: number; max: number; discountPct: number; balancePct: number };
+  anomaly: { fromDiscountPct: number; article: string };
+}
+
+/** Everything the tender sheet shows (MENU §5.2). */
+export interface TenderDetail extends Tender {
+  cig: string;
+  /** Local time `HH:mm`. */
+  deadlineTime: string;
+  scoreSplit: { technical: number; economic: number };
+  analyzedDocuments: number;
+  criticalities: readonly Criticality[];
+  missingDocuments: readonly MissingDocument[];
+  requirements: readonly Requirement[];
+  score: ScoreEstimate | null;
+}

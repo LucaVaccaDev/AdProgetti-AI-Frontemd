@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
 import { Tender, UiCardComponent, UiTenderCardComponent } from '../../core/ui/ui';
 
@@ -18,11 +19,11 @@ const SAMPLES: readonly Tender[] = [
 @Component({
   selector: 'app-design-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeaderComponent, UiCardComponent, UiTenderCardComponent],
+  imports: [PageHeaderComponent, RouterLink, UiCardComponent, UiTenderCardComponent],
   template: `
     <app-page-header category="Sviluppo" title="Prova della grafica" subtitle="Dati di prova, non reali" />
     <ui-card title="Dati di prova, non reali">
-      <p class="note">Gare inventate per vedere gli stati dell’indicatore di fattibilità (Allegato F.2). Questa pagina esiste solo in sviluppo.</p>
+      <p class="note">Gare inventate per vedere gli stati dell’indicatore di fattibilità (Allegato F.2). Questa pagina esiste solo in sviluppo. <a routerLink="/design/gara">Vedi anche la scheda gara di prova</a>.</p>
     </ui-card>
     <div class="grid">
       @for (t of samples; track t.id) {

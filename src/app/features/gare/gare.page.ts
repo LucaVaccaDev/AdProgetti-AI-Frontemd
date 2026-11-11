@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
 import { IconComponent, Tender, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
@@ -37,7 +38,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <ui-tender-card [tender]="t" [threshold]="store.threshold()" />
+              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" />
             }
           </div>
         } @else {
@@ -110,6 +111,12 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
 })
 export class GarePage {
   protected readonly store = inject(TendersStore);
+  private readonly router = inject(Router);
+
+  protected openTender(id: string): void {
+    void this.router.navigate(['/gare', id]);
+  }
+
   protected readonly filter = signal<string>('all');
 
   private readonly list = this.store.tenders;
