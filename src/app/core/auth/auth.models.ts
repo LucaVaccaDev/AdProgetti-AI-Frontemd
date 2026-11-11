@@ -5,6 +5,8 @@ export interface User {
   email: string | null;
   enabled: boolean;
   roles: string[];
+  /** ISO instant of the last successful login, null if never. Absent in old responses. */
+  lastLoginAt?: string | null;
 }
 
 export interface TokenResponse {

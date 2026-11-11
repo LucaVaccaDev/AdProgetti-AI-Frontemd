@@ -56,9 +56,29 @@ import { PageHeaderComponent } from '../../core/ui/page-header.component';
               <td><span class="tag" [class.off]="!u.enabled">{{ u.enabled ? 'Attivo' : 'Disattivato' }}</span></td>
               <td class="actions">
                 <button class="btn" type="button" (click)="toggleEnabled(u)">{{ u.enabled ? 'Disattiva' : 'Riattiva' }}</button>
+                <button class="btn" type="button" (click)="editRoles(u)">Ruoli</button>
                 <button class="btn" type="button" (click)="resetFor.set(resetFor() === u.id ? null : u.id)">Password</button>
               </td>
             </tr>
+            @if (rolesFor() === u.id) {
+              <tr class="reset-row">
+                <td colspan="4">
+                  <fieldset>
+                    <legend>Ruoli di {{ u.username }}</legend>
+                    @for (r of roles; track r.code) {
+                      <label class="check">
+                        <input type="checkbox" [checked]="draftRoles().includes(r.code)" (change)="toggleDraft(r.code)" />
+                        {{ r.label }}
+                      </label>
+                    }
+                  </fieldset>
+                  <div class="inline">
+                    <button class="btn btn-primary" type="button" [disabled]="draftRoles().length === 0" (click)="saveRoles(u)">Salva ruoli</button>
+                    <button class="btn" type="button" (click)="rolesFor.set(null)">Annulla</button>
+                  </div>
+                </td>
+              </tr>
+            }
             @if (resetFor() === u.id) {
               <tr class="reset-row">
                 <td colspan="4">
@@ -105,6 +125,8 @@ export class UsersPage implements OnInit {
   protected readonly message = signal<string | null>(null);
   protected readonly resetFor = signal<string | null>(null);
   protected readonly selectedRoles = signal<string[]>(['COLLABORATOR']);
+  protected readonly rolesFor = signal<string | null>(null);
+  protected readonly draftRoles = signal<string[]>([]);
 
   protected readonly form = inject(FormBuilder).nonNullable.group({
     username: ['', [Validators.required, Validators.minLength(3), Validators.pattern(/^[A-Za-z0-9._-]+$/)]],
@@ -154,6 +176,31 @@ export class UsersPage implements OnInit {
     this.http.patch<User>(`/api/admin/users/${u.id}`, { enabled: !u.enabled }).subscribe({
       next: () => {
         this.message.set(null);
+        this.load();
+      },
+      error: (e: unknown) => this.fail(e),
+    });
+  }
+
+  protected editRoles(u: User): void {
+    if (this.rolesFor() === u.id) {
+      this.rolesFor.set(null);
+      return;
+    }
+    this.draftRoles.set([...u.roles]);
+    this.rolesFor.set(u.id);
+  }
+
+  protected toggleDraft(code: string): void {
+    this.draftRoles.update((cur) => (cur.includes(code) ? cur.filter((c) => c !== code) : [...cur, code]));
+  }
+
+  /** The Hub checks the roles, keeps at least one active administrator and ends the user's sessions so permissions are re-read. */
+  protected saveRoles(u: User): void {
+    this.http.patch<User>(`/api/admin/users/${u.id}`, { roles: this.draftRoles() }).subscribe({
+      next: () => {
+        this.message.set(null);
+        this.rolesFor.set(null);
         this.load();
       },
       error: (e: unknown) => this.fail(e),

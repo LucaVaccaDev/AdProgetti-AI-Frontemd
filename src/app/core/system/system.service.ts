@@ -104,6 +104,24 @@ export interface JobsResponse {
   data: JobsData | null;
 }
 
+export interface AiUsageRow {
+  /** Local day `yyyy-mm-dd`. */
+  day: string;
+  function: AiFunction;
+  model: string;
+  outcome: string;
+  count: number;
+  totalLatencyMs: number;
+  promptTokens: number;
+  completionTokens: number;
+}
+
+export interface AiUsageResponse {
+  available: boolean;
+  updatedAt: string | null;
+  data: { rows: AiUsageRow[] } | null;
+}
+
 export interface NasEntry {
   name: string;
   directory: boolean;
@@ -157,6 +175,11 @@ export class SystemService {
 
   models(): Observable<AiModelsResponse> {
     return this.http.get<AiModelsResponse>('/api/ai/models');
+  }
+
+  /** Usage metadata of the AI (counts only, never contents). */
+  usage(): Observable<AiUsageResponse> {
+    return this.http.get<AiUsageResponse>('/api/ai/usage');
   }
 
   refreshModels(): Observable<string> {
