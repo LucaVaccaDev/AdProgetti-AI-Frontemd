@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { Observable, map, switchMap, throwError } from 'rxjs';
+import { Observable, map, of, switchMap, throwError } from 'rxjs';
 import { CommandView, SystemService, describeFailure } from '../system/system.service';
 
 export type ReferenceStatus = 'DA_APPROVARE' | 'DA_VERIFICARE' | 'APPROVATA' | 'SCARTATA';
@@ -42,6 +42,26 @@ export interface ReferencesResult {
   total: number;
 }
 
+export interface SummaryRow {
+  workId: string;
+  amount: number;
+  services: number;
+}
+
+export interface SummaryWindow {
+  years: number;
+  from: string;
+  rows: SummaryRow[];
+  total: number;
+  services: number;
+}
+
+export interface ReferencesSummary {
+  asOf: string;
+  windows: SummaryWindow[];
+  approvedWithoutEndDate: number;
+}
+
 /** What each issue code of the import means, in words for the user. */
 export const ISSUE_LABELS: Readonly<Record<string, string>> = {
   PERIODO_NON_LEGGIBILE: 'Periodo non leggibile nell’Excel',
@@ -79,6 +99,20 @@ export class ReferencesService {
     return this.http.get<{ commandId: string }>('/api/references', { params }).pipe(
       switchMap((r) => this.system.await<ReferencesResult>(r.commandId)),
       switchMap((c) => this.result(c)),
+    );
+  }
+
+  /** Amounts of the approved references per work id over 3, 5 and 10 years back from today (or `asOf`). */
+  summary(asOf?: string): Observable<ReferencesSummary> {
+    const params = asOf ? new HttpParams().set('asOf', asOf) : new HttpParams();
+    return this.http.get<{ commandId: string }>('/api/references/summary', { params }).pipe(
+      switchMap((r) => this.system.await<ReferencesSummary>(r.commandId)),
+      switchMap((c) => {
+        if (c.status === 'SUCCEEDED' && c.result) {
+          return of(c.result);
+        }
+        return throwError(() => new Error((c.errorCode && REFERENCE_ERRORS[c.errorCode]) || describeFailure(c)));
+      }),
     );
   }
 

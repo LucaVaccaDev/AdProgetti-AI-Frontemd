@@ -33,6 +33,7 @@ async function answer(http: HttpTestingController, fixture: { whenStable(): Prom
   fixture.detectChanges();
 }
 
+const isSummary = (r: { method: string; url: string }) => r.method === 'GET' && r.url === '/api/references/summary';
 const isList = (r: { method: string; url: string }) => r.method === 'GET' && r.url === '/api/references';
 const isDecision = (r: { method: string; url: string }) => r.method === 'PUT' && r.url.endsWith('/decision');
 
@@ -97,5 +98,34 @@ describe('ReferenzePage', () => {
     const { http, fixture, el } = setup();
     await answer(http, fixture, isList, 'c1', null, 'EXPIRED');
     expect(el.textContent).toContain('Lo studio non ha risposto in tempo');
+  });
+  it('shows the amounts of the approved references per work id over 3, 5 and 10 years', async () => {
+    const { http, fixture, el } = setup();
+    await answer(http, fixture, isSummary, 's1', {
+      asOf: '2026-11-11', approvedWithoutEndDate: 0,
+      windows: [
+        { years: 3, from: '2023-11-11', rows: [], total: 0, services: 0 },
+        { years: 5, from: '2021-11-11', rows: [{ workId: 'E.08', amount: 1200000, services: 2 }], total: 1200000, services: 2 },
+        { years: 10, from: '2016-11-11', rows: [{ workId: 'E.08', amount: 2500000, services: 3 }, { workId: 'S.03', amount: 400000, services: 1 }], total: 2900000, services: 4 },
+      ],
+    });
+    const text = el.querySelector('.summary')?.textContent ?? '';
+    expect(text).toContain('11 novembre 2026');
+    expect(text).toContain('3 anni');
+    expect(text).toContain('Nessuna referenza approvata in questo periodo');
+    expect(text).toContain('2 servizi');
+    expect(text).toContain('E.08');
+    expect(text).toMatch(/2\.900\.000/);
+    expect(el.querySelectorAll('.window').length).toBe(3);
+  });
+
+  it('warns when an approved reference has no end date, and shows the error when the studio does not answer', async () => {
+    const a = setup();
+    await answer(a.http, a.fixture, isSummary, 's1', { asOf: '2026-11-11', approvedWithoutEndDate: 2, windows: [] });
+    expect(a.el.querySelector('.summary')?.textContent).toContain('2 referenze approvate senza data di fine non sono contate');
+    TestBed.resetTestingModule();
+    const b = setup();
+    await answer(b.http, b.fixture, isSummary, 's2', null, 'EXPIRED');
+    expect(b.el.querySelector('.summary')?.textContent).toContain('Lo studio non ha risposto in tempo');
   });
 });

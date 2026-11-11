@@ -8,6 +8,7 @@ import {
   ReferenceDecision,
   ReferenceStatus,
   ReferencesService,
+  ReferencesSummary,
 } from '../../core/references/references.service';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
 
@@ -44,6 +45,41 @@ const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR',
     @if (error()) {
       <p class="form-error" role="alert">{{ error() }}</p>
     }
+
+    <section class="card summary" aria-label="Importi per ID opera">
+      <h2>Importi delle referenze approvate</h2>
+      @if (summary(); as sm) {
+        <p class="muted">Servizi conclusi negli ultimi 3, 5 e 10 anni al {{ date(sm.asOf) }}. Contano solo le referenze approvate.</p>
+        @if (sm.approvedWithoutEndDate > 0) {
+          <p class="form-error" role="alert">{{ sm.approvedWithoutEndDate }} referenze approvate senza data di fine non sono contate.</p>
+        }
+        <div class="windows">
+          @for (w of sm.windows; track w.years) {
+            <div class="window">
+              <h3>{{ w.years }} anni</h3>
+              <div class="total">{{ money(w.total) }}</div>
+              <div class="muted">{{ w.services }} {{ w.services === 1 ? 'servizio' : 'servizi' }}</div>
+              @if (w.rows.length === 0) {
+                <p class="muted">Nessuna referenza approvata in questo periodo.</p>
+              } @else {
+                <table>
+                  <caption class="sr-only">Importi per ID opera negli ultimi {{ w.years }} anni</caption>
+                  <tbody>
+                    @for (row of w.rows; track row.workId) {
+                      <tr><th scope="row">{{ row.workId }}</th><td>{{ money(row.amount) }}</td></tr>
+                    }
+                  </tbody>
+                </table>
+              }
+            </div>
+          }
+        </div>
+      } @else if (summaryError()) {
+        <p class="form-error" role="alert">{{ summaryError() }}</p>
+      } @else {
+        <p class="muted">Caricamento…</p>
+      }
+    </section>
 
     <div class="filters" role="group" aria-label="Filtro referenze">
       @for (f of filters(); track f.id) {
@@ -104,6 +140,14 @@ const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR',
     }
   `,
   styles: `
+    .summary { margin: var(--s2) 0; padding: var(--s2); }
+    .summary h2 { font-size: 17px; margin: 0 0 var(--s1); }
+    .windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--s2); }
+    .window h3 { margin: 0; font-size: 14px; color: var(--muted, inherit); }
+    .window table { width: 100%; margin-top: 6px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+    .window th { text-align: left; font-weight: 600; }
+    .window td { text-align: right; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
     .filters { display: flex; flex-wrap: wrap; gap: var(--s1); margin: var(--s2) 0; }
     .chip { border: 1px solid var(--border, #ccc); border-radius: 999px; padding: 6px 14px; background: transparent; cursor: pointer; }
     .chip.on { background: var(--primary, #2563eb); color: #fff; border-color: transparent; }
@@ -133,6 +177,8 @@ export class ReferenzePage implements OnInit {
   protected readonly loading = signal(false);
   protected readonly busy = signal<number | null>(null);
   protected readonly error = signal('');
+  protected readonly summary = signal<ReferencesSummary | null>(null);
+  protected readonly summaryError = signal('');
 
   protected readonly hasMore = computed(() => this.items().length < this.total());
   protected readonly filters = computed(() => {
@@ -149,6 +195,24 @@ export class ReferenzePage implements OnInit {
 
   ngOnInit(): void {
     this.load(false);
+    this.loadSummary();
+  }
+
+  protected date(iso: string): string {
+    return new Date(iso + 'T00:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  }
+
+  private loadSummary(): void {
+    this.service
+      .summary()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (r) => {
+          this.summary.set(r);
+          this.summaryError.set('');
+        },
+        error: (e: unknown) => this.summaryError.set(e instanceof Error && e.message ? e.message : 'Impossibile leggere gli importi.'),
+      });
   }
 
   protected statusLabel(s: ReferenceStatus): string {
@@ -202,6 +266,7 @@ export class ReferenzePage implements OnInit {
         next: () => {
           this.busy.set(null);
           this.load(false); // the lists and the counters come from the Edge, not from a guess
+          this.loadSummary();
         },
         error: (e: unknown) => {
           this.busy.set(null);
