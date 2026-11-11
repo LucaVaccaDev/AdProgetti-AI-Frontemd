@@ -81,4 +81,26 @@ describe('development-only routes', () => {
     expect(text).toContain('TED: 60 aperte');
     expect(text).toContain('Europaconcorsi: 0 aperte. L’ultimo aggiornamento non è riuscito (accesso rifiutato).');
   });
+  it('draws the list in groups of 24, shows how many remain and reorders by recent insertion', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set(Array.from({ length: 60 }, (_, i) => t(`t${i}`, { category: 'TO_VERIFY', publishedOn: `2026-10-${String((i % 28) + 1).padStart(2, '0')}` })));
+    store.summary.set({ foundToday: 0, inAnalysis: null, inPreparation: null, submitted: null, clarification: null, night: null });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(24);
+    const more = [...el.querySelectorAll<HTMLButtonElement>('button')].find((b) => b.textContent?.includes('Mostra altre'))!;
+    expect(more.textContent).toContain('(36)');
+    more.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(48);
+    const select = el.querySelector<HTMLSelectElement>('select')!;
+    select.value = 'recent';
+    select.dispatchEvent(new Event('change'));
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(24); // changing the order starts again from the first group
+    expect(el.querySelector('ui-tender-card')?.textContent).toContain('Gara t27'); // published on 28 October, the latest
+  });
 });

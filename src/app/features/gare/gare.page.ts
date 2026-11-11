@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -7,6 +7,8 @@ import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
 import { IconComponent, Tender, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
+
+const PAGE_SIZE = 24;
 
 const SOURCE_LABELS: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi' };
 
@@ -59,6 +61,13 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         <div class="bar">
           <ui-tabs label="Filtro gare" [tabs]="tabs()" [(selected)]="filter" />
           <span class="bar-actions">
+            <label class="sort">
+              <span>Ordina per</span>
+              <select [value]="sort()" (change)="sort.set($any($event.target).value)" aria-label="Ordinamento delle gare">
+                <option value="deadline">Scadenza più vicina</option>
+                <option value="recent">Inserite di recente</option>
+              </select>
+            </label>
             @if (canSync()) {
               <button uiButton variant="secondary" type="button" [disabled]="syncing()" (click)="sync()">{{ syncing() ? 'Aggiornamento…' : 'Aggiorna gare' }}</button>
             }
@@ -76,6 +85,11 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
               <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" />
             }
           </div>
+          @if (remaining() > 0) {
+            <p class="more">
+              <button uiButton variant="secondary" type="button" (click)="showMore()">Mostra altre ({{ remaining() }})</button>
+            </p>
+          }
         } @else {
           <ui-card>
             <p class="empty">
@@ -128,7 +142,10 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
     .layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: var(--s3); align-items: start; }
     .main, .side { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
     .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
-    .bar-actions { display: flex; gap: var(--s1); }
+    .bar-actions { display: flex; gap: var(--s1); align-items: center; flex-wrap: wrap; }
+    .sort { display: flex; align-items: center; gap: var(--s1); font-size: 12px; color: var(--muted); }
+    .sort select { height: 40px; border-radius: var(--radius-ctl); border: 1px solid var(--line); background: var(--surface, #fff); padding: 0 var(--s1); font-size: 14px; color: var(--text); }
+    .more { display: flex; justify-content: center; margin: var(--s2) 0 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s2); }
     .status { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
     .status li { display: flex; align-items: center; gap: var(--s2); }
@@ -221,9 +238,28 @@ export class GarePage implements OnInit {
       count: this.store.available() ? this.list().filter(FILTERS[id].match).length : undefined,
     })),
   );
-  protected readonly shown = computed(() => {
+  protected readonly sort = signal<'deadline' | 'recent'>('deadline');
+  /** How many cards are drawn: a long list is shown in groups, each card is heavy to draw. */
+  private readonly visible = signal(PAGE_SIZE);
+
+  private readonly matching = computed(() => {
     const f = FILTERS[this.filter() as FilterId] ?? FILTERS.all;
-    return this.list().filter(f.match);
+    const list = this.list().filter(f.match);
+    return this.sort() === 'recent'
+      ? [...list].sort((a, b) => (b.publishedOn ?? '').localeCompare(a.publishedOn ?? '') || a.id.localeCompare(b.id))
+      : list; // the Hub already sends them by deadline
+  });
+  protected readonly shown = computed(() => this.matching().slice(0, this.visible()));
+  protected readonly remaining = computed(() => Math.max(0, this.matching().length - this.visible()));
+
+  protected showMore(): void {
+    this.visible.update((n) => n + PAGE_SIZE);
+  }
+
+  private readonly resetPaging = effect(() => {
+    this.filter();
+    this.sort();
+    untracked(() => this.visible.set(PAGE_SIZE));
   });
 
   protected readonly subtitle = computed(() => {
