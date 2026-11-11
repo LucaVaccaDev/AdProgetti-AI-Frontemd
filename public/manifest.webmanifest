@@ -5,7 +5,7 @@
   "lang": "it",
   "display": "standalone",
   "theme_color": "#004890",
-  "background_color": "#eef0f3",
+  "background_color": "#e9e9ec",
   "scope": "./",
   "start_url": "./",
   "icons": [
