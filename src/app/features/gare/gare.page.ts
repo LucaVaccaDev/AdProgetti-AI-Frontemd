@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { AuthService } from '../../core/auth/auth.service';
+import { SystemService } from '../../core/system/system.service';
+import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
 import { IconComponent, Tender, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
@@ -30,11 +33,17 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         <div class="bar">
           <ui-tabs label="Filtro gare" [tabs]="tabs()" [(selected)]="filter" />
           <span class="bar-actions">
+            @if (canSync()) {
+              <button uiButton variant="secondary" type="button" [disabled]="syncing()" (click)="sync()">{{ syncing() ? 'Aggiornamento…' : 'Aggiorna da TED' }}</button>
+            }
             <button uiButton variant="secondary" type="button" disabled><app-icon name="filter" />Filtri</button>
             <button uiButton variant="primary" type="button" disabled title="Disponibile con il modulo Gare"><app-icon name="plus" />Inserisci gara</button>
           </span>
         </div>
 
+        @if (syncError()) {
+          <p class="empty" role="alert">{{ syncError() }}</p>
+        }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
@@ -45,7 +54,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
           <ui-card>
             <p class="empty">
               @if (store.available()) { Nessuna gara in questo elenco. } @else {
-                Nessuna gara da mostrare. Il monitoraggio delle pubblicazioni (ANAC, TED, piattaforme) non è ancora attivo: le gare compatibili compariranno qui con l’indicatore di fattibilità.
+                Nessuna gara da mostrare. Lo studio non ha ancora raccolto pubblicazioni (o non è collegato): le gare trovate su TED compariranno qui.
               }
             </p>
           </ui-card>
@@ -74,6 +83,9 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
             @if (n.manualDocuments) {
               <p class="small">{{ n.manualDocuments }} {{ n.manualDocuments === 1 ? 'gara richiede' : 'gare richiedono' }} documenti da caricare a mano.</p>
             }
+          } @else if (source(); as src) {
+            <p class="big">{{ src.total }} {{ src.total === 1 ? 'gara aperta' : 'gare aperte' }} su {{ src.name }}.</p>
+            <p class="small">{{ syncLine() }} Fattibilità e analisi dei documenti non sono ancora attive: le gare restano «da verificare».</p>
           } @else {
             <p class="big">Nessuna ricerca disponibile.</p>
             <p class="small">La ricerca notturna sulle pubblicazioni non è ancora attiva.</p>
@@ -109,11 +121,55 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
     @media (max-width: 1279px) { .layout { grid-template-columns: 1fr; } }
   `,
 })
-export class GarePage {
+export class GarePage implements OnInit {
   protected readonly store = inject(TendersStore);
   private readonly router = inject(Router);
+  private readonly service = inject(TendersService);
+  private readonly system = inject(SystemService);
+  private readonly auth = inject(AuthService);
+
+  protected readonly syncing = signal(false);
+  protected readonly syncError = signal<string | null>(null);
+  protected readonly source = this.store.source;
+  /** Starting the collection is an administrative action: the Edge applies its own whitelist as well. */
+  protected readonly canSync = computed(() => this.auth.hasPermission('SETTINGS_MANAGE'));
+  protected readonly syncLine = computed(() => {
+    const s = this.store.source();
+    if (!s) return '';
+    if (s.status === 'FAILED') return 'L’ultimo aggiornamento non è riuscito.';
+    if (!s.syncedAt) return 'Non ancora aggiornato.';
+    return `Ultimo aggiornamento: ${new Date(s.syncedAt).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' })}.`;
+  });
+
+  ngOnInit(): void {
+    this.service.load().subscribe();
+  }
+
+  protected sync(): void {
+    this.syncing.set(true);
+    this.syncError.set(null);
+    this.system.runJob('TENDERS_SYNC').subscribe({
+      next: () => {
+        // The job runs on the Edge; the projection arrives when it ends, so reload a little later and once more.
+        setTimeout(() => this.service.load().subscribe(), 8000);
+        setTimeout(() => {
+          this.service.load().subscribe();
+          this.syncing.set(false);
+        }, 20000);
+      },
+      error: () => {
+        this.syncing.set(false);
+        this.syncError.set('Impossibile avviare l’aggiornamento: studio non collegato o permessi insufficienti.');
+      },
+    });
+  }
 
   protected openTender(id: string): void {
+    const url = this.store.tenders().find((t) => t.id === id)?.url;
+    if (url?.startsWith('https://ted.europa.eu/')) {
+      window.open(url, '_blank', 'noopener,noreferrer');
+      return;
+    }
     void this.router.navigate(['/gare', id]);
   }
 
@@ -137,7 +193,7 @@ export class GarePage {
     const s = this.store.summary();
     if (!this.store.available() || !s) return 'Nessun dato disponibile';
     const compatible = this.list().filter(FILTERS.compatible.match).length;
-    return `${compatible} compatibili · ${s.foundToday} individuate oggi`;
+    return `${compatible} compatibili · ${this.list().length} gare aperte · ${s.foundToday ?? 0} individuate oggi`;
   });
 
   protected readonly night = computed(() => this.store.summary()?.night ?? null);

@@ -1,0 +1,106 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { catchError, map, of, tap } from 'rxjs';
+import { Tender, TenderSummary } from '../ui/tender.models';
+import { TendersStore } from './tenders.store';
+
+/** Shape of the `tenders.list` projection (libs/contracts TendersListProjection). */
+interface TenderDto {
+  id: string;
+  title: string;
+  buyer: string | null;
+  amount: number | null;
+  currency: string | null;
+  deadline: string | null;
+  published: string;
+  procedure: string | null;
+  cpv: string[];
+  place: string | null;
+  lots: number;
+  url: string | null;
+}
+
+interface TendersResponse {
+  available: boolean;
+  updatedAt: string | null;
+  data: { source: string; syncedAt: string | null; lastStatus: string; total: number; tenders: TenderDto[] } | null;
+}
+
+const PROCEDURES: Readonly<Record<string, string>> = {
+  open: 'Procedura aperta',
+  restricted: 'Procedura ristretta',
+  'neg-w-call': 'Procedura negoziata',
+  'comp-dial': 'Dialogo competitivo',
+  'comp-tend': 'Procedura competitiva',
+  innovation: 'Partenariato per l’innovazione',
+};
+
+/** Deadlines closer than this get the "Tempo stretto" label (Allegato E.1). */
+export const TIGHT_DAYS = 10;
+
+const DAY_MS = 86_400_000;
+const localDate = (instant: Date): string => instant.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+
+/** Maps a projected notice to the card model. What the Edge does not know yet (feasibility, probability) stays unknown. */
+export function toTender(d: TenderDto, now: Date): Tender {
+  const deadline = d.deadline ? new Date(d.deadline) : null;
+  const days = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / DAY_MS) : null;
+  const procedure = (d.procedure && PROCEDURES[d.procedure]) || 'Procedura UE';
+  return {
+    id: d.id,
+    typeLabel: days !== null && days <= TIGHT_DAYS ? `Tempo stretto · ${Math.max(days, 0)} gg` : procedure,
+    integrated: false,
+    category: 'TO_VERIFY',
+    title: d.title,
+    entity: d.buyer ?? 'Ente non indicato',
+    // Only euro amounts are shown: another currency would need a conversion we do not invent.
+    amount: d.amount !== null && (d.currency === 'EUR' || d.currency === null) ? d.amount : null,
+    deadline: deadline ? localDate(deadline) : '',
+    workIds: d.cpv,
+    feasibility: { percent: null },
+    historicalProbability: null,
+    ...(d.url ? { url: d.url } : {}),
+    publishedOn: d.published,
+  };
+}
+
+/** Loads the tenders the Edge found (read-only, through the Hub) into `TendersStore`. */
+@Injectable({ providedIn: 'root' })
+export class TendersService {
+  private readonly http = inject(HttpClient);
+  private readonly store = inject(TendersStore);
+
+  load() {
+    return this.http.get<TendersResponse>('/api/tenders').pipe(
+      tap((r) => this.apply(r, new Date())),
+      map(() => true),
+      // 403 (no tender permission) or Hub down: the page keeps its honest empty state.
+      catchError(() => {
+        this.store.available.set(false);
+        return of(false);
+      }),
+    );
+  }
+
+  private apply(r: TendersResponse, now: Date): void {
+    if (!r.available || !r.data) {
+      this.store.available.set(false);
+      this.store.source.set(null);
+      return;
+    }
+    const tenders = r.data.tenders.map((t) => toTender(t, now));
+    const today = localDate(now);
+    const summary: TenderSummary = {
+      foundToday: tenders.filter((t) => t.publishedOn === today).length,
+      inAnalysis: null,
+      inPreparation: null,
+      submitted: null,
+      clarification: null,
+      night: null,
+    };
+    this.store.tenders.set(tenders);
+    this.store.summary.set(summary);
+    this.store.source.set({ name: r.data.source, syncedAt: r.data.syncedAt, status: r.data.lastStatus, total: r.data.total });
+    this.store.available.set(true);
+  }
+}

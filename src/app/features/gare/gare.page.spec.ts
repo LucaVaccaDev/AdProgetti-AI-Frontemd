@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { provideHttpClient } from '@angular/common/http';
+import { provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { TendersStore } from '../../core/tenders/tenders.store';
@@ -13,7 +15,7 @@ const t = (id: string, o: Partial<Tender>): Tender => ({
 });
 
 function setup() {
-  TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
   const fixture = TestBed.createComponent(GarePage);
   fixture.detectChanges();
   return { fixture, el: fixture.nativeElement as HTMLElement, store: TestBed.inject(TendersStore) };
@@ -39,7 +41,7 @@ describe('GarePage', () => {
   });
 
   it('with tender data shows cards, counts per filter, and filters the grid', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
     const fixture = TestBed.createComponent(GarePage);
     const store = TestBed.inject(TendersStore);
     store.available.set(true);
@@ -52,7 +54,7 @@ describe('GarePage', () => {
     (el.querySelectorAll('[role=tab]')[3] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
-    expect(TestBed.inject(PageContext).subtitle()).toBe('2 compatibili · 14 individuate oggi');
+    expect(TestBed.inject(PageContext).subtitle()).toBe('2 compatibili · 4 gare aperte · 14 individuate oggi');
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['14', '6', '3', '5', '1']);
     expect(el.textContent).toContain('Analizzate 2340 pubblicazioni');
     expect(el.textContent).toContain('1 gara richiede documenti da caricare a mano');

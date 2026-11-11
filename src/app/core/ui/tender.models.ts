@@ -23,15 +23,19 @@ export interface Tender {
   /** The missing requirement when an RTP is needed, e.g. "IA.02". */
   rtpRequirement?: string;
   historicalProbability: HistoricalProbability | null;
+  /** Public notice page (TED). When present the card opens it instead of the internal sheet. */
+  url?: string;
+  /** Local date `yyyy-mm-dd` of the publication. */
+  publishedOn?: string;
 }
 
 /** Counters of "Stato gare" and the night search box (MENU §5.1). All null/absent until the Hub provides them. */
 export interface TenderSummary {
-  foundToday: number;
-  inAnalysis: number;
-  inPreparation: number;
-  submitted: number;
-  clarification: number;
+  foundToday: number | null;
+  inAnalysis: number | null;
+  inPreparation: number | null;
+  submitted: number | null;
+  clarification: number | null;
   night: { publicationsAnalyzed: number; passedPrefilter: number; compatible: number; manualDocuments: number } | null;
 }
 
