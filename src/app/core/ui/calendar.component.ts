@@ -47,14 +47,14 @@ const WEEKDAYS = ['lun', 'mar', 'mer', 'gio', 'ven', 'sab', 'dom'];
     .nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--s1); }
     .nav h3 { font-size: 17px; }
     .grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
-    .wd { font-size: 12px; color: var(--text-muted); padding: var(--s1) 0; }
+    .wd { font-size: 12px; color: var(--muted); padding: var(--s1) 0; }
     .cell { height: 72px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding-top: 4px; border: 0; background: transparent; border-radius: 20px; }
     .cell.blank { pointer-events: none; }
-    .cell.selected { background: var(--surface-selected); }
+    .cell.selected { background: var(--bg-soft); }
     .num { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; }
-    .num.has { background: var(--ad-blue-soft); color: var(--ad-blue); font-weight: 600; }
-    .num.today { background: var(--ad-blue); color: var(--on-accent); font-weight: 600; }
-    small { font-size: 11px; color: var(--text-muted); }
+    .num.has { background: var(--blue-soft); color: var(--blue); font-weight: 600; }
+    .num.today { background: var(--blue); color: var(--blue-on); font-weight: 600; }
+    small { font-size: 11px; color: var(--muted); }
     @media (max-width: 767px) { .cell { height: 56px; } small { display: none; } }
   `,
 })

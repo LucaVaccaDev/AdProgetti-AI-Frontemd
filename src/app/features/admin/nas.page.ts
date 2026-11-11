@@ -77,7 +77,7 @@ interface Crumb {
   `,
   styles: `
     .crumbs { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: var(--s1) 0 var(--s2); }
-    .link { background: none; border: 0; padding: 0; font: inherit; color: var(--accent, inherit); text-decoration: underline; cursor: pointer; text-align: left; }
+    .link { background: none; border: 0; padding: 0; font: inherit; color: var(--blue); text-decoration: underline; cursor: pointer; text-align: left; }
     .pager { display: flex; gap: var(--s1); align-items: center; margin-top: var(--s2); }
     .pager .muted { margin-right: auto; }
     td { overflow-wrap: anywhere; }

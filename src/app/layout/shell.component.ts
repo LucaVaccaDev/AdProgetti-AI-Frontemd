@@ -202,7 +202,7 @@ function writeStored(userId: string, open: boolean): void {
       .sidebar { position: static; height: 100%; }
       .collapsed .side { width: 288px; }
       .collapsed .label { display: initial; }
-      .overlay { display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: rgba(20, 20, 24, 0.35); }
+      .overlay { display: block; position: fixed; inset: 0; z-index: 35; border: 0; background: var(--scrim); }
     }
   `,
 })

@@ -80,19 +80,19 @@ import { PageHeaderComponent } from '../../core/ui/page-header.component';
   styles: `
     .create { margin-bottom: var(--s2); display: grid; gap: var(--s2); }
     .grid { display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-    fieldset { border: 0; border-radius: var(--radius-small); background: var(--surface-muted); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); padding: var(--s2); margin: 0; }
-    legend { font-size: 12px; padding: 0 var(--s1); color: var(--text-muted); }
+    fieldset { border: 0; border-radius: var(--radius-ctl); background: var(--bg-soft); display: flex; flex-wrap: wrap; gap: var(--s1) var(--s3); padding: var(--s2); margin: 0; }
+    legend { font-size: 12px; padding: 0 var(--s1); color: var(--muted); }
     .check { display: inline-flex; align-items: center; gap: var(--s1); color: var(--text); font-size: 14px; margin: 0; }
     .check input { width: auto; height: auto; }
     .table-wrap { overflow-x: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 14px; }
     th, td { text-align: left; padding: var(--s2); border-bottom: 1px solid var(--line); vertical-align: middle; }
-    th { font-size: 12px; font-weight: 400; color: var(--text-muted); }
-    small, .muted { color: var(--text-muted); }
+    th { font-size: 12px; font-weight: 400; color: var(--muted); }
+    small, .muted { color: var(--muted); }
     .actions { display: flex; gap: var(--s1); justify-content: flex-end; flex-wrap: wrap; }
-    .tag.off { background: var(--surface-muted); color: var(--text-muted); }
+    .tag.off { background: var(--bg-soft); color: var(--muted); }
     .inline { display: flex; gap: var(--s1); max-width: 420px; }
-    .reset-row td { background: var(--surface-selected); }
+    .reset-row td { background: var(--bg-soft); }
   `,
 })
 export class UsersPage implements OnInit {

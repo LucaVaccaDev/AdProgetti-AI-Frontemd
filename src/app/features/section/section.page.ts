@@ -3,6 +3,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { map } from 'rxjs';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
+import { UiButtonComponent, UiCardComponent, UiTabsComponent } from '../../core/ui/ui';
 
 /** Static description of a section page, supplied through the route `data`. */
 export interface SectionData {
@@ -26,24 +27,19 @@ export interface SectionData {
 @Component({
   selector: 'app-section-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeaderComponent],
+  imports: [PageHeaderComponent, UiButtonComponent, UiCardComponent, UiTabsComponent],
   template: `
     <app-page-header [category]="data().category" [title]="data().title" [subtitle]="data().subtitle ?? ''">
-      @for (a of data().actions ?? []; track a; let first = $last) {
-        <button class="btn" [class.btn-primary]="first" type="button" disabled>{{ a }}</button>
+      @for (a of data().actions ?? []; track a; let last = $last) {
+        <button uiButton [variant]="last ? 'primary' : 'secondary'" type="button" disabled>{{ a }}</button>
       }
     </app-page-header>
 
-    @if (data().tabs?.length) {
-      <div class="segmented" role="tablist" [attr.aria-label]="data().title">
-        @for (t of data().tabs; track t) {
-          <button type="button" role="tab" [attr.aria-selected]="t === current()" (click)="tab.set(t)">{{ t }}</button>
-        }
-      </div>
+    @if (tabs().length) {
+      <ui-tabs [label]="data().title" [tabs]="tabs()" [selected]="current() ?? ''" (selectedChange)="tab.set($event)" />
     }
 
-    <section class="card body" aria-live="polite">
-      <h2>{{ current() ?? data().title }}</h2>
+    <ui-card class="body" [title]="current() ?? data().title" aria-live="polite">
       <p class="empty">{{ data().summary }}</p>
       <p class="muted">
         Nessun dato disponibile.
@@ -53,11 +49,11 @@ export interface SectionData {
           Questa sezione non è ancora collegata ai dati dello studio.
         }
       </p>
-    </section>
+    </ui-card>
   `,
   styles: `
-    .body { margin-top: var(--s2); min-height: 240px; }
-    .body h2 { font-size: 17px; }
+    ui-tabs { display: block; margin-bottom: var(--s2); }
+    .body { min-height: 240px; }
   `,
 })
 export class SectionPage {
@@ -67,4 +63,5 @@ export class SectionPage {
   });
   protected readonly tab = signal<string | null>(null);
   protected readonly current = computed(() => this.tab() ?? this.data().tabs?.[0] ?? null);
+  protected readonly tabs = computed(() => (this.data().tabs ?? []).map((t) => ({ id: t, label: t })));
 }

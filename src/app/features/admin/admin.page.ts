@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
+import { UiButtonComponent, UiCardComponent, UiPillComponent } from '../../core/ui/ui';
 
 interface AdminArea {
   title: string;
@@ -28,28 +29,28 @@ const AREAS: readonly AdminArea[] = [
 @Component({
   selector: 'app-admin-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeaderComponent, RouterLink],
+  imports: [PageHeaderComponent, RouterLink, UiButtonComponent, UiCardComponent, UiPillComponent],
   template: `
     <app-page-header category="Studio" title="Amministrazione" />
     <ul class="areas">
       @for (a of areas; track a.title) {
-        <li class="card">
-          <h2>{{ a.title }}</h2>
-          <p class="muted">{{ a.brief }}</p>
-          @if (a.link && canOpen(a)) {
-            <a class="btn btn-primary" [routerLink]="a.link">Apri</a>
-          } @else {
-            <span class="tag">Non ancora disponibile</span>
-          }
+        <li>
+          <ui-card [title]="a.title">
+            <p class="muted">{{ a.brief }}</p>
+            @if (a.link && canOpen(a)) {
+              <a uiButton variant="primary" [routerLink]="a.link">Apri</a>
+            } @else {
+              <ui-pill tone="lilac">Non ancora disponibile</ui-pill>
+            }
+          </ui-card>
         </li>
       }
     </ul>
   `,
   styles: `
     .areas { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
-    .areas li { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); }
-    h2 { font-size: 17px; }
-    p { margin: 0 0 var(--s1); flex: 1; }
+    li, ui-card { height: 100%; }
+    p { margin: 0 0 var(--s2); font-size: 14px; color: var(--text-2); }
   `,
 })
 export class AdminPage {

@@ -3,16 +3,17 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
+import { UiButtonComponent } from '../../core/ui/ui-button.component';
 
 @Component({
   selector: 'app-login-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, UiButtonComponent],
   template: `
     <main class="login">
       <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <span class="login-logo"><img src="logo.png" alt="AD Progetti" width="72" height="39" /></span>
-        <span class="muted">Progetto Zio Pino</span>
+        <span class="muted">Zio Pino · AD Progetti srl</span>
         <h1>Accedi</h1>
 
         <label for="username">Nome utente</label>
@@ -25,21 +26,21 @@ import { AuthService } from '../../core/auth/auth.service';
           <p class="form-error" role="alert">{{ error() }}</p>
         }
 
-        <button class="btn btn-primary" type="submit" [disabled]="busy()">
+        <button uiButton variant="primary" type="submit" [disabled]="busy()">
           {{ busy() ? 'Accesso in corso…' : 'Accedi' }}
         </button>
       </form>
     </main>
   `,
   styles: `
-    .login { min-height: 100vh; display: grid; place-items: center; padding: var(--s2); }
-    .login-card { width: min(400px, 100%); background: var(--surface); border-radius: var(--radius-card);
+    .login { min-height: 100vh; display: grid; place-items: center; padding: var(--s2); background: var(--bg-page); }
+    .login-card { width: min(400px, 100%); background: var(--bg-card); border-radius: var(--radius-card); box-shadow: var(--shadow-card);
       padding: var(--s4); display: flex; flex-direction: column; gap: var(--s1); }
-    .login-logo { width: 88px; height: 88px; border-radius: 50%; background: var(--ad-blue); display: grid; place-items: center; margin-bottom: var(--s1); }
-    .login-logo img { width: 56px; height: auto; }
-    h1 { font-size: 34px; letter-spacing: -0.02em; margin: 0 0 var(--s1); }
+    .login-logo { width: 64px; height: 64px; border-radius: 50%; background: var(--blue); display: grid; place-items: center; margin-bottom: var(--s1); }
+    .login-logo img { width: 40px; height: auto; }
+    h1 { font-size: 30px; letter-spacing: -0.02em; margin: 0 0 var(--s1); }
     label { margin-top: var(--s1); }
-    .btn { margin-top: var(--s2); }
+    button[uiButton] { margin-top: var(--s2); }
   `,
 })
 export class LoginPage {

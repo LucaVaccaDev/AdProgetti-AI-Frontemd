@@ -100,7 +100,7 @@ const fmt = (iso: string | null): string => (iso ? new Date(iso).toLocaleString(
     h2 { font-size: 17px; margin-bottom: var(--s1); }
     section { margin-bottom: var(--s2); }
     .kpis { margin-bottom: var(--s2); }
-    small { font-size: 13px; color: var(--text-muted); }
+    small { font-size: 13px; color: var(--muted); }
   `,
 })
 export class JobsPage implements OnInit {
