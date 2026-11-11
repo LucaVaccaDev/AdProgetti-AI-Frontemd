@@ -2,6 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it } from 'vitest';
+import { PageContext } from '../../core/ui/page-context';
 import { NasPage } from './nas.page';
 
 function setup() {
@@ -34,7 +35,7 @@ describe('NasPage', () => {
     const { http, fixture, el } = setup();
     await answer(http, fixture, roots, '');
     expect(el.textContent).toContain('gare:/GARE 2025');
-    expect(el.textContent).toContain('sola lettura');
+    expect(TestBed.inject(PageContext).title()).toContain('sola lettura');
     expect(el.querySelector('a[download], a[href]')).toBeNull();
   });
 

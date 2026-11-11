@@ -16,11 +16,12 @@ export const ASSISTANTS_NAV: readonly NavEntry[] = [
 ];
 
 export const STUDIO_NAV: readonly NavEntry[] = [
-  { label: 'Calendario', link: '/calendario', anyOf: null },
-  { label: 'Commesse', link: '/commesse', anyOf: null },
+  { label: 'Calendario', link: '/calendario', icon: 'calendar', anyOf: null },
+  { label: 'Commesse', link: '/commesse', icon: 'folder', anyOf: null },
   {
     label: 'Amministrazione',
     link: '/amministrazione',
+    icon: 'briefcase',
     anyOf: ['USERS_MANAGE', 'SETTINGS_MANAGE', 'SYSTEM_READ', 'AI_USAGE_READ', 'INTEGRATIONS_MANAGE'],
   },
 ];
