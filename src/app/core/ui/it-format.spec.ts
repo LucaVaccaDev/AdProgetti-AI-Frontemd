@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatDateLong, formatEuro, greeting } from './it-format';
+import { formatAmount, formatDateLong, formatDayMonth, formatEuro, greeting } from './it-format';
 import { initialsOf } from './initials';
 
 describe('italian formatting', () => {
@@ -17,5 +17,18 @@ describe('italian formatting', () => {
   it('builds initials', () => {
     expect(initialsOf('Giuseppe Mattera')).toBe('GM');
     expect(initialsOf('')).toBe('?');
+  });
+});
+
+describe('tender formatting', () => {
+  it('writes amounts as in the screens: euro first, "mln" from one million', () => {
+    expect(formatAmount(184300)).toBe('€ 184.300');
+    expect(formatAmount(61000)).toBe('€ 61.000');
+    expect(formatAmount(1200000)).toBe('€ 1,2 mln');
+  });
+
+  it('writes a date as day/month without time zone shifts', () => {
+    expect(formatDayMonth('2026-11-28')).toBe('28/11');
+    expect(formatDayMonth('2026-12-02')).toBe('02/12');
   });
 });

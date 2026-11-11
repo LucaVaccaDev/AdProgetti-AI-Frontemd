@@ -1,0 +1,64 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { TendersStore } from '../../core/tenders/tenders.store';
+import { PageContext } from '../../core/ui/page-context';
+import { Tender } from '../../core/ui/ui';
+import { devRoutes } from '../../app.routes';
+import { GarePage } from './gare.page';
+
+const t = (id: string, o: Partial<Tender>): Tender => ({
+  id, typeLabel: 'OEPV', integrated: false, category: 'COMPATIBLE', title: `Gara ${id}`, entity: 'Ente', amount: 100000, deadline: '2026-12-01',
+  workIds: [], feasibility: { percent: 90 }, historicalProbability: null, ...o,
+});
+
+function setup() {
+  const fixture = TestBed.createComponent(GarePage);
+  fixture.detectChanges();
+  return { fixture, el: fixture.nativeElement as HTMLElement, store: TestBed.inject(TendersStore) };
+}
+
+describe('GarePage', () => {
+  it('without tender data shows honest empty states, no cards, no counts and no invented numbers', () => {
+    const { el } = setup();
+    expect(TestBed.inject(PageContext).title()).toBe('Gare');
+    expect(TestBed.inject(PageContext).subtitle()).toBe('Nessun dato disponibile');
+    expect(el.querySelector('ui-tender-card')).toBeNull();
+    expect(el.textContent).toContain('Nessuna gara da mostrare');
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Da verificare', 'Appalti integrati', 'Scartate']);
+    expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['—', '—', '—', '—', '—']);
+    expect(el.textContent).toContain('Nessuna ricerca disponibile');
+  });
+
+  it('the new-tender and filter buttons are disabled until the module exists', () => {
+    const { el } = setup();
+    const labels = [...el.querySelectorAll<HTMLButtonElement>('.bar-actions button')];
+    expect(labels.map((b) => b.disabled)).toEqual([true, true]);
+    expect(labels.map((b) => b.textContent?.trim())).toEqual(['Filtri', 'Inserisci gara']);
+  });
+
+  it('with tender data shows cards, counts per filter, and filters the grid', () => {
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set([t('1', {}), t('2', { category: 'TO_VERIFY' }), t('3', { integrated: true, feasibility: { percent: null, reported: true } }), t('4', { category: 'DISCARDED' })]);
+    store.summary.set({ foundToday: 14, inAnalysis: 6, inPreparation: 3, submitted: 5, clarification: 1, night: { publicationsAnalyzed: 2340, passedPrefilter: 14, compatible: 6, manualDocuments: 1 } });
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(4);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 4', 'Compatibili · 2', 'Da verificare · 1', 'Appalti integrati · 1', 'Scartate · 1']);
+    (el.querySelectorAll('[role=tab]')[3] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
+    expect(TestBed.inject(PageContext).subtitle()).toBe('2 compatibili · 14 individuate oggi');
+    expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['14', '6', '3', '5', '1']);
+    expect(el.textContent).toContain('Analizzate 2340 pubblicazioni');
+    expect(el.textContent).toContain('1 gara richiede documenti da caricare a mano');
+  });
+});
+
+describe('development-only routes', () => {
+  it('the sample page /design is routed only in development', () => {
+    expect(devRoutes(true).map((r) => r.path)).toEqual(['design']);
+    expect(devRoutes(false)).toEqual([]);
+  });
+});

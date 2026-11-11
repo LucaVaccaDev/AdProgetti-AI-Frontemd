@@ -11,11 +11,13 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
     span { display: block; height: 100%; border-radius: 5px; background: var(--blue); }
     :host([data-tone='green']) span { background: var(--ok); }
     :host([data-tone='pink']) span { background: var(--lv-high-fg); }
+    :host([data-tone='lilac']) span { background: var(--lilac-mid); }
+    :host([data-tone='yellow']) span { background: var(--warn); }
   `,
 })
 export class UiProgressComponent {
   readonly value = input.required<number>();
   readonly label = input.required<string>();
-  readonly tone = input<'blue' | 'green' | 'pink'>('blue');
+  readonly tone = input<'blue' | 'green' | 'pink' | 'lilac' | 'yellow'>('blue');
   protected readonly pct = computed(() => Math.max(0, Math.min(100, Math.round(this.value()))));
 }

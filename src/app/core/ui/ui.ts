@@ -12,6 +12,8 @@ export * from './ui-list-item.component';
 export * from './ui-pill.component';
 export * from './ui-progress.component';
 export * from './ui-stat.component';
+export * from './tender.models';
 export * from './ui-table.component';
+export * from './ui-tender-card.component';
 export * from './ui-tabs.component';
 export * from './ui-week-calendar.component';

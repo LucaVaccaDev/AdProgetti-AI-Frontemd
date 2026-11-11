@@ -1,0 +1,71 @@
+import { TestBed } from '@angular/core/testing';
+import { describe, expect, it } from 'vitest';
+import { Tender, UiTenderCardComponent } from './ui';
+
+const base: Tender = {
+  id: 't1', typeLabel: 'OEPV', integrated: false, category: 'COMPATIBLE', title: 'PFTE e DL scuola', entity: 'Comune di Prova',
+  amount: 184300, deadline: '2026-11-28', workIds: ['E.08', 'IA.02'], feasibility: { percent: 92 }, historicalProbability: 'ALTA',
+};
+
+function render(t: Partial<Tender>) {
+  const f = TestBed.createComponent(UiTenderCardComponent);
+  f.componentRef.setInput('tender', { ...base, ...t });
+  f.detectChanges();
+  return { f, el: f.nativeElement as HTMLElement };
+}
+
+describe('UiTenderCardComponent', () => {
+  it('shows type, status, title, entity, amount, deadline with work ids and historical probability', () => {
+    const { el } = render({});
+    const text = el.textContent ?? '';
+    expect(text).toContain('OEPV');
+    expect(text).toContain('Fattibile');
+    expect(text).toContain('PFTE e DL scuola');
+    expect(text).toContain('Comune di Prova');
+    expect(text).toContain('€ 184.300');
+    expect(text).toContain('Scade 28/11 · E.08 · IA.02');
+    expect(text).toContain('Probabilità storica: Alta');
+  });
+
+  it.each<[Tender['feasibility'], string, string]>([
+    [{ percent: 75 }, 'ok', 'Fattibile'],
+    [{ percent: 74 }, 'warn', 'Da valutare'],
+    [{ percent: 98, rtpRequired: true }, 'ko', 'Serve RTP · IA.02'],
+    [{ percent: 20, blocking: true }, 'ko', 'Criticità bloccante'],
+    [{ percent: null, reported: true }, 'reported', 'Su segnalazione'],
+    [{ percent: null }, 'unknown', 'Analisi in corso'],
+  ])('feasibility %o gives state %s and label %s', (feasibility, state, label) => {
+    const { el } = render({ feasibility, rtpRequirement: feasibility.rtpRequired ? 'IA.02' : undefined });
+    expect(el.getAttribute('data-state')).toBe(state);
+    expect(el.querySelector('.status')?.textContent?.trim()).toBe(label);
+    expect(el.querySelector('ui-feasibility-ring')?.getAttribute('data-state')).toBe(state);
+  });
+
+  it('does not invent an amount or a probability', () => {
+    const { el } = render({ amount: null, historicalProbability: null });
+    expect(el.textContent).toContain('Importo non indicato');
+    expect(el.textContent).toContain('Probabilità storica: —');
+  });
+
+  it('uses the administrator threshold', () => {
+    const f = TestBed.createComponent(UiTenderCardComponent);
+    f.componentRef.setInput('tender', { ...base, feasibility: { percent: 60 } });
+    f.componentRef.setInput('threshold', 50);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).getAttribute('data-state')).toBe('ok');
+  });
+
+  it('open and save buttons have accessible names and emit the tender id', () => {
+    const { f, el } = render({});
+    const opened: string[] = [];
+    const saved: string[] = [];
+    f.componentInstance.open.subscribe((id) => opened.push(id));
+    f.componentInstance.save.subscribe((id) => saved.push(id));
+    const [open, save] = [...el.querySelectorAll<HTMLButtonElement>('button.round')];
+    expect(open.getAttribute('aria-label')).toBe('Apri la gara PFTE e DL scuola');
+    open.click();
+    save.click();
+    expect(opened).toEqual(['t1']);
+    expect(saved).toEqual(['t1']);
+  });
+});

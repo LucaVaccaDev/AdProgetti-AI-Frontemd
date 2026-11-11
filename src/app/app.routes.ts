@@ -1,3 +1,4 @@
+import { isDevMode } from '@angular/core';
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, permissionGuard } from './core/auth/auth.guard';
 import type { SectionData } from './features/section/section.page';
@@ -8,6 +9,10 @@ const section = (path: string, data: SectionData, anyOf?: readonly string[]) => 
   canActivate: anyOf ? [permissionGuard(...anyOf)] : [],
   loadComponent: () => import('./features/section/section.page').then((m) => m.SectionPage),
 });
+
+/** Routes that exist only in development (never in a production build). */
+export const devRoutes = (dev: boolean = isDevMode()): Routes =>
+  dev ? [{ path: 'design', loadComponent: () => import('./features/design/design.page').then((m) => m.DesignPage) }] : [];
 
 export const routes: Routes = [
   {
@@ -20,6 +25,7 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./layout/shell.component').then((m) => m.ShellComponent),
     children: [
+      ...devRoutes(),
       { path: '', pathMatch: 'full', loadComponent: () => import('./features/home/home.page').then((m) => m.HomePage) },
       section(
         'segreteria',
@@ -33,18 +39,11 @@ export const routes: Routes = [
         },
         ['PROTOCOL_READ'],
       ),
-      section(
-        'gare',
-        {
-          category: 'Gare',
-          title: 'Gare a cui puoi partecipare',
-          actions: ['Gare in preparazione', 'Carica gara'],
-          tabs: ['Tutte le compatibili', 'Da solo', 'Con RTP', 'Da verificare', 'Appalti integrati su segnalazione', 'Scartate'],
-          summary: 'Le gare compatibili con i requisiti dello studio compaiono qui, con compatibilità e modalità di partecipazione.',
-          release: 5,
-        },
-        ['TENDERS_WORK', 'TENDERS_ALL'],
-      ),
+      {
+        path: 'gare',
+        canActivate: [permissionGuard('TENDERS_WORK', 'TENDERS_ALL')],
+        loadComponent: () => import('./features/gare/gare.page').then((m) => m.GarePage),
+      },
       section('bim', {
         category: 'BIM',
         title: 'Modellazione impianti',

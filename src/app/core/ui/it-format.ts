@@ -19,3 +19,15 @@ export function greeting(d: Date): string {
   const h = d.getHours();
   return h < 12 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera';
 }
+
+/** "28/11" from a local date `yyyy-mm-dd` (parsed by hand: no time zone shifts). */
+export const formatDayMonth = (iso: string): string => {
+  const [, m, d] = iso.split('-');
+  return m && d ? `${d}/${m}` : iso;
+};
+
+/** Tender amounts as in MENU §12 and the screens: "€ 184.300", "€ 1,2 mln" from one million up. */
+export function formatAmount(n: number): string {
+  if (n >= 1_000_000) return `€ ${(n / 1_000_000).toLocaleString('it-IT', { maximumFractionDigits: 1 })} mln`;
+  return `€ ${n.toLocaleString('it-IT', { maximumFractionDigits: 0 })}`;
+}

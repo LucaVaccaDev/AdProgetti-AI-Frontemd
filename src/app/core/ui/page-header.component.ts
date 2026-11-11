@@ -16,7 +16,7 @@ import { PageContext } from './page-context';
   `,
 })
 export class PageHeaderComponent {
-  readonly category = input.required<string>();
+  readonly category = input<string>('');
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
 
