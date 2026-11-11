@@ -7,6 +7,7 @@ import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageContext } from '../../core/ui/page-context';
 import { Tender } from '../../core/ui/ui';
 import { devRoutes } from '../../app.routes';
+import { AuthService } from '../../core/auth/auth.service';
 import { GarePage } from './gare.page';
 
 const t = (id: string, o: Partial<Tender>): Tender => ({
@@ -22,6 +23,20 @@ function setup() {
 }
 
 describe('GarePage', () => {
+  it('shows the link to the references only to who can approve them (TENDERS_ALL)', () => {
+    for (const [allowed, expected] of [[true, 1], [false, 0]] as const) {
+      TestBed.resetTestingModule();
+      TestBed.configureTestingModule({
+        providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+          { provide: AuthService, useValue: { hasPermission: (p: string) => allowed && p === 'TENDERS_ALL' } }],
+      });
+      const fixture = TestBed.createComponent(GarePage);
+      fixture.detectChanges();
+      const links = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLAnchorElement>('a[href="/gare/referenze"]')];
+      expect(links.length).toBe(expected);
+    }
+  });
+
   it('without tender data shows honest empty states, no cards, no counts and no invented numbers', () => {
     const { el } = setup();
     expect(TestBed.inject(PageContext).title()).toBe('Gare');

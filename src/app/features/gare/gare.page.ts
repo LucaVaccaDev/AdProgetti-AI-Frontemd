@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SystemService } from '../../core/system/system.service';
@@ -63,9 +63,13 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
 @Component({
   selector: 'app-gare-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeaderComponent, IconComponent, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent],
+  imports: [RouterLink, PageHeaderComponent, IconComponent, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent],
   template: `
-    <app-page-header title="Gare" [subtitle]="subtitle()" />
+    <app-page-header title="Gare" [subtitle]="subtitle()">
+      @if (canReferences()) {
+        <a class="btn" routerLink="/gare/referenze">Referenze dello studio</a>
+      }
+    </app-page-header>
 
     <div class="layout">
       <div class="main">
@@ -191,6 +195,7 @@ export class GarePage implements OnInit {
   protected readonly syncing = signal(false);
   protected readonly syncError = signal<string | null>(null);
   /** Starting the collection is an administrative action: the Edge applies its own whitelist as well. */
+  protected readonly canReferences = computed(() => this.auth.hasPermission('TENDERS_ALL'));
   protected readonly canSync = computed(() => this.auth.hasPermission('SETTINGS_MANAGE'));
   protected readonly totalOpen = computed(() => this.store.sources().reduce((n, x) => n + x.open, 0));
   protected readonly sourceLines = computed(() =>

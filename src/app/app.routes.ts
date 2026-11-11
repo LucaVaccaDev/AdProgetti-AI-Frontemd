@@ -49,6 +49,11 @@ export const routes: Routes = [
         canActivate: [permissionGuard('TENDERS_WORK', 'TENDERS_ALL')],
         children: [
           { path: '', pathMatch: 'full', loadComponent: () => import('./features/gare/gare.page').then((m) => m.GarePage) },
+          {
+            path: 'referenze',
+            canActivate: [permissionGuard('TENDERS_ALL')],
+            loadComponent: () => import('./features/gare/referenze.page').then((m) => m.ReferenzePage),
+          },
           { path: ':id', loadComponent: () => import('./features/gare/gara.page').then((m) => m.GaraPage) },
         ],
       },
