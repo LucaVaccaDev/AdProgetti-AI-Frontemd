@@ -37,7 +37,7 @@ describe('UiTenderCardComponent', () => {
   ])('feasibility %o gives state %s and label %s', (feasibility, state, label) => {
     const { el } = render({ feasibility, rtpRequirement: feasibility.rtpRequired ? 'IA.02' : undefined });
     expect(el.getAttribute('data-state')).toBe(state);
-    expect(el.querySelector('.status')?.textContent?.trim()).toBe(label);
+    expect(el.querySelector('.status ui-pill')?.textContent?.trim()).toBe(label);
     expect(el.querySelector('ui-feasibility-ring')?.getAttribute('data-state')).toBe(state);
   });
 
@@ -68,4 +68,31 @@ describe('UiTenderCardComponent', () => {
     expect(opened).toEqual(['t1']);
     expect(saved).toEqual(['t1']);
   });
+  it('offers Accetta and Scarta next to the status, and Annulla or Recupera once decided', () => {
+    const { f, el } = render({});
+    const accepted: string[] = [];
+    const rejected: string[] = [];
+    f.componentInstance.accept.subscribe((id) => accepted.push(id));
+    f.componentInstance.reject.subscribe((id) => rejected.push(id));
+    const buttons = [...el.querySelectorAll<HTMLButtonElement>('.decide button')];
+    expect(buttons.map((b) => b.textContent?.trim())).toEqual(['Accetta', 'Scarta']);
+    buttons[0].click();
+    buttons[1].click();
+    expect(accepted).toEqual(['t1']);
+    expect(rejected).toEqual(['t1']);
+  });
+
+  it.each<['ACCEPTED' | 'REJECTED', string, string]>([['ACCEPTED', 'Accettata', 'Annulla'], ['REJECTED', 'Scartata', 'Recupera']])(
+    'a %s tender is labelled %s and offers only %s',
+    (value, label, action) => {
+      const { f, el } = render({ decision: { value, by: 'mario', at: '2026-11-11T10:00:00Z' } });
+      const restored: string[] = [];
+      f.componentInstance.restore.subscribe((id) => restored.push(id));
+      expect(el.querySelector('.status ui-pill')?.textContent?.trim()).toBe(label);
+      const buttons = [...el.querySelectorAll<HTMLButtonElement>('.decide button')];
+      expect(buttons.map((b) => b.textContent?.trim())).toEqual([action]);
+      buttons[0].click();
+      expect(restored).toEqual(['t1']);
+    },
+  );
 });

@@ -25,6 +25,14 @@ const SOURCE_ERRORS: Readonly<Record<string, string>> = {
   TED_UNREACHABLE: 'il servizio non è raggiungibile',
 };
 
+/** What went wrong with an accept, discard or recover, in words. */
+function decisionFailure(e: unknown): string {
+  const status = (e as { status?: number } | null)?.status;
+  if (status === 404 || status === 409) return 'La gara non è più disponibile (scaduta o rimossa): aggiorna l’elenco.';
+  if (status === 403) return 'Non hai il permesso di decidere sulle gare.';
+  return 'Impossibile salvare la decisione: riprova tra poco.';
+}
+
 /** Links come from outside (publishing portals): only plain https, no credentials in the address. */
 function isSafeLink(url: string): boolean {
   try {
@@ -35,14 +43,17 @@ function isSafeLink(url: string): boolean {
   }
 }
 
-type FilterId = 'all' | 'compatible' | 'verify' | 'integrated' | 'discarded';
+type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded';
+
+const isDiscarded = (t: Tender): boolean => t.category === 'DISCARDED' || t.decision?.value === 'REJECTED';
 
 const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }> = {
-  all: { label: 'Tutte', match: () => true },
-  compatible: { label: 'Compatibili', match: (t) => t.category === 'COMPATIBLE' },
-  verify: { label: 'Da verificare', match: (t) => t.category === 'TO_VERIFY' },
-  integrated: { label: 'Appalti integrati', match: (t) => t.integrated },
-  discarded: { label: 'Scartate', match: (t) => t.category === 'DISCARDED' },
+  all: { label: 'Tutte', match: (t) => !isDiscarded(t) },
+  compatible: { label: 'Compatibili', match: (t) => t.category === 'COMPATIBLE' && !isDiscarded(t) },
+  accepted: { label: 'Accettate', match: (t) => t.decision?.value === 'ACCEPTED' },
+  verify: { label: 'Da verificare', match: (t) => t.category === 'TO_VERIFY' && !t.decision },
+  integrated: { label: 'Appalti integrati', match: (t) => t.integrated && !isDiscarded(t) },
+  discarded: { label: 'Scartate', match: isDiscarded },
 };
 
 /**
@@ -76,13 +87,16 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
           </span>
         </div>
 
+        @if (decisionError()) {
+          <p class="empty" role="alert">{{ decisionError() }}</p>
+        }
         @if (syncError()) {
           <p class="empty" role="alert">{{ syncError() }}</p>
         }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" />
+              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" />
             }
           </div>
           @if (remaining() > 0) {
@@ -218,6 +232,18 @@ export class GarePage implements OnInit {
     });
   }
 
+  protected readonly decisionError = signal<string | null>(null);
+
+  protected decide(id: string, value: 'ACCEPTED' | 'REJECTED'): void {
+    this.decisionError.set(null);
+    this.service.decide(id, value).subscribe({ error: (e: unknown) => this.decisionError.set(decisionFailure(e)) });
+  }
+
+  protected undo(id: string): void {
+    this.decisionError.set(null);
+    this.service.clear(id).subscribe({ error: (e: unknown) => this.decisionError.set(decisionFailure(e)) });
+  }
+
   protected openTender(id: string): void {
     const url = this.store.tenders().find((t) => t.id === id)?.url;
     if (url && isSafeLink(url)) {
@@ -266,7 +292,7 @@ export class GarePage implements OnInit {
     const s = this.store.summary();
     if (!this.store.available() || !s) return 'Nessun dato disponibile';
     const compatible = this.list().filter(FILTERS.compatible.match).length;
-    return `${compatible} compatibili · ${this.list().length} gare aperte · ${s.foundToday ?? 0} individuate oggi`;
+    return `${compatible} compatibili · ${this.list().filter(FILTERS.all.match).length} gare aperte · ${s.foundToday ?? 0} individuate oggi`;
   });
 
   protected readonly night = computed(() => this.store.summary()?.night ?? null);

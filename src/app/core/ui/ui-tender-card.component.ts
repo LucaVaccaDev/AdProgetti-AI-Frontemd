@@ -15,7 +15,23 @@ import { UiPillComponent } from './ui-pill.component';
   template: `
     <div class="top" [style.background]="tint()">
       <ui-pill class="type" tone="blue">{{ tender().typeLabel }}</ui-pill>
-      <ui-pill class="status" tone="white">{{ label() }}</ui-pill>
+      <div class="status">
+        <ui-pill tone="white">{{ label() }}</ui-pill>
+        <span class="decide">
+          @switch (tender().decision?.value) {
+            @case ('ACCEPTED') {
+              <button type="button" class="mini" (click)="restore.emit(tender().id)" [attr.aria-label]="'Annulla l’accettazione di ' + tender().title">Annulla</button>
+            }
+            @case ('REJECTED') {
+              <button type="button" class="mini" (click)="restore.emit(tender().id)" [attr.aria-label]="'Recupera la gara ' + tender().title">Recupera</button>
+            }
+            @default {
+              <button type="button" class="mini yes" (click)="accept.emit(tender().id)" [attr.aria-label]="'Accetta la gara ' + tender().title">Accetta</button>
+              <button type="button" class="mini" (click)="reject.emit(tender().id)" [attr.aria-label]="'Scarta la gara ' + tender().title">Scarta</button>
+            }
+          }
+        </span>
+      </div>
       <ui-feasibility-ring [percent]="f().percent" [reported]="!!f().reported" [rtpRequired]="!!f().rtpRequired" [blocking]="!!f().blocking" />
     </div>
     <div class="body">
@@ -35,7 +51,10 @@ import { UiPillComponent } from './ui-pill.component';
     :host { display: block; min-width: 0; overflow: hidden; border-radius: var(--radius-card); background: var(--bg-card); box-shadow: var(--shadow-card); }
     .top { position: relative; display: grid; place-items: center; height: 176px; }
     .type { position: absolute; top: var(--s2); left: var(--s2); }
-    .status { position: absolute; top: var(--s2); right: var(--s2); }
+    .status { position: absolute; top: var(--s2); right: var(--s2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
+    .decide { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+    .mini { height: 28px; padding: 0 var(--s2); border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .mini.yes { background: var(--blue); border-color: var(--blue); color: var(--blue-on); }
     .body { padding: var(--s2) var(--s3) var(--s3); }
     h3 { font-size: 14px; font-weight: 600; line-height: 1.4; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin-top: var(--s1); }
@@ -54,13 +73,20 @@ export class UiTenderCardComponent {
   readonly threshold = input(75);
   readonly open = output<string>();
   readonly save = output<string>();
+  readonly accept = output<string>();
+  readonly reject = output<string>();
+  /** Takes a decision back: cancels an acceptance or recovers a discarded tender. */
+  readonly restore = output<string>();
 
   protected readonly f = computed(() => this.tender().feasibility);
   readonly state = computed(() =>
     feasibilityState({ ...this.f(), threshold: this.threshold() }),
   );
   protected readonly tint = computed(() => FEASIBILITY_TINT[this.state()]);
-  protected readonly label = computed(() => statusLabel(this.state(), this.tender().rtpRequirement));
+  protected readonly label = computed(() => {
+    const decision = this.tender().decision?.value;
+    return decision === 'ACCEPTED' ? 'Accettata' : decision === 'REJECTED' ? 'Scartata' : statusLabel(this.state(), this.tender().rtpRequirement);
+  });
   protected readonly amount = computed(() => (this.tender().amount === null ? 'Importo non indicato' : formatAmount(this.tender().amount!)));
   protected readonly due = computed(() => formatDayMonth(this.tender().deadline));
   protected readonly probability = computed(() => {

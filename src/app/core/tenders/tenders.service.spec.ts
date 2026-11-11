@@ -71,4 +71,27 @@ describe('TendersService', () => {
     expect(ok).toBe(false);
     expect(store.available()).toBe(false);
   });
+  it('keeps the decision of the Hub on the tender and shows it only after the Hub confirms', () => {
+    const { http, service, store } = setup();
+    service.load().subscribe();
+    http.expectOne('/api/tenders').flush({ available: true, updatedAt: 'x', data: { total: 1, sources: [], tenders: [dto({ decision: { value: 'REJECTED', by: 'mario', at: 'x' } })] } });
+    expect(store.tenders()[0].decision?.value).toBe('REJECTED');
+    service.clear('756813-2026').subscribe();
+    const del = http.expectOne('/api/tenders/756813-2026/decision');
+    expect(del.request.method).toBe('DELETE');
+    expect(store.tenders()[0].decision?.value).toBe('REJECTED');
+    del.flush(null);
+    expect(store.tenders()[0].decision).toBeUndefined();
+  });
+
+  it('does not touch the list when the Hub refuses', () => {
+    const { http, service, store } = setup();
+    service.load().subscribe();
+    http.expectOne('/api/tenders').flush({ available: true, updatedAt: 'x', data: { total: 1, sources: [], tenders: [dto()] } });
+    let failed = false;
+    service.decide('756813-2026', 'ACCEPTED').subscribe({ error: () => (failed = true) });
+    http.expectOne('/api/tenders/756813-2026/decision').flush({}, { status: 403, statusText: 'Forbidden' });
+    expect(failed).toBe(true);
+    expect(store.tenders()[0].decision).toBeUndefined();
+  });
 });

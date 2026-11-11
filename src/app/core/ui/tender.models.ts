@@ -1,5 +1,12 @@
 import { FeasibilityState } from './feasibility';
 
+/** The studio's decision on a tender: accepted ("partecipiamo") or discarded (recoverable until the deadline). */
+export interface TenderDecision {
+  value: 'ACCEPTED' | 'REJECTED';
+  by: string;
+  at: string;
+}
+
 export type TenderCategory = 'COMPATIBLE' | 'TO_VERIFY' | 'DISCARDED';
 export type HistoricalProbability = 'ALTA' | 'MEDIA' | 'BASSA' | 'DATI_INSUFFICIENTI';
 
@@ -27,6 +34,8 @@ export interface Tender {
   url?: string;
   /** Where the tender was found: TED or EUROPACONCORSI. */
   source?: string;
+  /** Set when somebody at the studio accepted or discarded it. */
+  decision?: TenderDecision;
   /** Local date `yyyy-mm-dd` of the publication. */
   publishedOn?: string;
 }

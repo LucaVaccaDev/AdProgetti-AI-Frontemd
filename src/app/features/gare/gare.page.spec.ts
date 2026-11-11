@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
-import { provideHttpClientTesting } from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
 import { describe, expect, it } from 'vitest';
 import { TendersStore } from '../../core/tenders/tenders.store';
@@ -28,7 +28,7 @@ describe('GarePage', () => {
     expect(TestBed.inject(PageContext).subtitle()).toBe('Nessun dato disponibile');
     expect(el.querySelector('ui-tender-card')).toBeNull();
     expect(el.textContent).toContain('Nessuna gara da mostrare');
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Da verificare', 'Appalti integrati', 'Scartate']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Appalti integrati', 'Scartate']);
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['—', '—', '—', '—', '—']);
     expect(el.textContent).toContain('Nessuna ricerca disponibile');
   });
@@ -49,12 +49,12 @@ describe('GarePage', () => {
     store.summary.set({ foundToday: 14, inAnalysis: 6, inPreparation: 3, submitted: 5, clarification: 1, night: { publicationsAnalyzed: 2340, passedPrefilter: 14, compatible: 6, manualDocuments: 1 } });
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
-    expect(el.querySelectorAll('ui-tender-card').length).toBe(4);
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 4', 'Compatibili · 2', 'Da verificare · 1', 'Appalti integrati · 1', 'Scartate · 1']);
-    (el.querySelectorAll('[role=tab]')[3] as HTMLButtonElement).click();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(3); // the discarded one is not in "Tutte"
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Appalti integrati · 1', 'Scartate · 1']);
+    (el.querySelectorAll('[role=tab]')[4] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
-    expect(TestBed.inject(PageContext).subtitle()).toBe('2 compatibili · 4 gare aperte · 14 individuate oggi');
+    expect(TestBed.inject(PageContext).subtitle()).toBe('2 compatibili · 3 gare aperte · 14 individuate oggi');
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['14', '6', '3', '5', '1']);
     expect(el.textContent).toContain('Analizzate 2340 pubblicazioni');
     expect(el.textContent).toContain('1 gara richiede documenti da caricare a mano');
@@ -102,5 +102,65 @@ describe('development-only routes', () => {
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(24); // changing the order starts again from the first group
     expect(el.querySelector('ui-tender-card')?.textContent).toContain('Gara t27'); // published on 28 October, the latest
+  });
+  it('accepting moves a tender to Accettate, discarding to Scartate, recovering brings it back; the Hub decides', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set([t('a', { category: 'TO_VERIFY' }), t('b', { category: 'TO_VERIFY' })]);
+    store.summary.set({ foundToday: 0, inAnalysis: null, inPreparation: null, submitted: null, clarification: null, night: null });
+    fixture.detectChanges();
+    http.match('/api/tenders');
+    const el: HTMLElement = fixture.nativeElement;
+    const tab = (name: string) => [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((x) => x.textContent?.includes(name))!;
+    const buttonOf = (card: number, text: string) =>
+      [...el.querySelectorAll('ui-tender-card')[card].querySelectorAll<HTMLButtonElement>('.decide button')].find((b) => b.textContent?.trim() === text)!;
+
+    buttonOf(0, 'Accetta').click();
+    const put = http.expectOne('/api/tenders/a/decision');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ decision: 'ACCEPTED' });
+    // nothing changes until the Hub confirms
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
+    put.flush({ value: 'ACCEPTED', by: 'mario', at: '2026-11-11T10:00:00Z' });
+    fixture.detectChanges();
+    expect(tab('Accettate').textContent).toContain('1');
+    expect(tab('Da verificare').textContent).toContain('1');
+
+    buttonOf(1, 'Scarta').click();
+    http.expectOne('/api/tenders/b/decision').flush({ value: 'REJECTED', by: 'mario', at: '2026-11-11T10:01:00Z' });
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(1); // "Tutte" no longer lists the discarded one
+    tab('Scartate').click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
+
+    buttonOf(0, 'Recupera').click();
+    const del = http.expectOne('/api/tenders/b/decision');
+    expect(del.request.method).toBe('DELETE');
+    del.flush(null);
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(0);
+    expect(tab('Da verificare').textContent).toContain('1');
+  });
+
+  it('says in words when the Hub refuses a decision and leaves the list as it was', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const http = TestBed.inject(HttpTestingController);
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set([t('a', { category: 'TO_VERIFY' })]);
+    store.summary.set({ foundToday: 0, inAnalysis: null, inPreparation: null, submitted: null, clarification: null, night: null });
+    fixture.detectChanges();
+    http.match('/api/tenders');
+    const el: HTMLElement = fixture.nativeElement;
+    [...el.querySelectorAll<HTMLButtonElement>('.decide button')].find((b) => b.textContent?.trim() === 'Accetta')!.click();
+    http.expectOne('/api/tenders/a/decision').flush({}, { status: 409, statusText: 'Conflict' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('La gara non è più disponibile');
+    expect(store.tenders()[0].decision).toBeUndefined();
   });
 });

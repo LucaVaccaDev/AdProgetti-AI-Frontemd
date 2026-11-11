@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, map, of, tap } from 'rxjs';
-import { Tender, TenderSummary } from '../ui/tender.models';
+import { Tender, TenderDecision, TenderSummary } from '../ui/tender.models';
 import { TenderSource, TendersStore } from './tenders.store';
 
 /** Shape of the `tenders.list` projection (libs/contracts TendersListProjection). */
@@ -19,6 +19,7 @@ interface TenderDto {
   place: string | null;
   lots: number;
   url: string | null;
+  decision?: TenderDecision;
 }
 
 interface TendersResponse {
@@ -64,6 +65,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     ...(d.url ? { url: d.url } : {}),
     publishedOn: d.published,
     source: d.source,
+    ...(d.decision ? { decision: d.decision } : {}),
   };
 }
 
@@ -81,6 +83,28 @@ export class TendersService {
       catchError(() => {
         this.store.available.set(false);
         return of(false);
+      }),
+    );
+  }
+
+  /** Accepts or discards a tender for the whole studio; the list is updated only when the Hub confirms. */
+  decide(id: string, value: 'ACCEPTED' | 'REJECTED') {
+    return this.http.put<TenderDecision>(`/api/tenders/${encodeURIComponent(id)}/decision`, { decision: value }).pipe(
+      tap((decision) => this.setDecision(id, decision)),
+    );
+  }
+
+  /** Takes the decision back (cancels an acceptance, recovers a discarded tender). */
+  clear(id: string) {
+    return this.http.delete<void>(`/api/tenders/${encodeURIComponent(id)}/decision`).pipe(tap(() => this.setDecision(id, undefined)));
+  }
+
+  private setDecision(id: string, decision: TenderDecision | undefined): void {
+    this.store.tenders.update((list) =>
+      list.map((t) => {
+        if (t.id !== id) return t;
+        const { decision: _old, ...rest } = t;
+        return decision ? { ...rest, decision } : rest;
       }),
     );
   }
