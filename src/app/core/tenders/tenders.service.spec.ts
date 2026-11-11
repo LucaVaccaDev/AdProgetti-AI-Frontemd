@@ -6,7 +6,7 @@ import { TendersService, toTender } from './tenders.service';
 import { TendersStore } from './tenders.store';
 
 const dto = (o: object = {}) => ({
-  id: '756813-2026', title: 'Servizi di progettazione', buyer: 'Comune di Monza', amount: 4919384, currency: 'EUR',
+  id: '756813-2026', source: 'TED', title: 'Servizi di progettazione', buyer: 'Comune di Monza', amount: 4919384, currency: 'EUR',
   deadline: '2026-12-04T22:59:00Z', published: '2026-11-02', procedure: 'open', cpv: ['71200000'], place: 'MONZA', lots: 1,
   url: 'https://ted.europa.eu/it/notice/-/detail/756813-2026', ...o,
 });
@@ -23,6 +23,12 @@ describe('toTender', () => {
 
   it('labels a close deadline as "Tempo stretto"', () => {
     expect(toTender(dto({ deadline: '2026-11-16T10:00:00Z' }), now).typeLabel).toBe('Tempo stretto · 5 gg');
+  });
+
+  it('shows the label of Europaconcorsi as it is and keeps the portal link', () => {
+    const t = toTender(dto({ source: 'EUROPACONCORSI', procedure: 'Appalto integrato', currency: null, amount: null, url: 'https://x.tuttogare.it/gare/1' }), now);
+    expect(t.typeLabel).toBe('Appalto integrato');
+    expect(t).toMatchObject({ source: 'EUROPACONCORSI', url: 'https://x.tuttogare.it/gare/1', amount: null });
   });
 
   it('hides amounts in a currency other than euro and fills missing entity and procedure', () => {
@@ -42,10 +48,10 @@ describe('TendersService', () => {
   it('fills the store from the Hub projection', () => {
     const { http, service, store } = setup();
     service.load().subscribe();
-    http.expectOne('/api/tenders').flush({ available: true, updatedAt: 'x', data: { source: 'TED', syncedAt: '2026-11-11T05:30:00Z', lastStatus: 'OK', total: 1, tenders: [dto()] } });
+    http.expectOne('/api/tenders').flush({ available: true, updatedAt: 'x', data: { total: 1, sources: [{ name: 'TED', syncedAt: '2026-11-11T05:30:00Z', status: 'OK', errorCode: null, open: 1 }], tenders: [dto()] } });
     expect(store.available()).toBe(true);
     expect(store.tenders().length).toBe(1);
-    expect(store.source()).toEqual({ name: 'TED', syncedAt: '2026-11-11T05:30:00Z', status: 'OK', total: 1 });
+    expect(store.sources()).toEqual([{ name: 'TED', syncedAt: '2026-11-11T05:30:00Z', status: 'OK', errorCode: null, open: 1 }]);
     expect(store.summary()?.inAnalysis).toBeNull();
   });
 

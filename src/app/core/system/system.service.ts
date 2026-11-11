@@ -288,6 +288,7 @@ export const JOB_LABELS: Readonly<Record<string, string>> = {
   SYNC_EXCEL: 'Sincronizzazione Excel',
   CHECK_TENDERS: 'Controllo gare',
   TENDERS_SYNC: 'Raccolta gare da TED',
+  TENDERS_SYNC_EC: 'Raccolta gare da Europaconcorsi',
 };
 
 export const JOB_STATUS_LABELS: Readonly<Record<string, string>> = {
@@ -299,7 +300,7 @@ export const JOB_STATUS_LABELS: Readonly<Record<string, string>> = {
 };
 
 /** Job types an administrator can start by hand (the Edge keeps its own whitelist and refuses the others). */
-export const MANUAL_JOB_TYPES: readonly string[] = ['SYSTEM_SELFCHECK', 'INDEX_NAS', 'TENDERS_SYNC'];
+export const MANUAL_JOB_TYPES: readonly string[] = ['SYSTEM_SELFCHECK', 'INDEX_NAS', 'TENDERS_SYNC', 'TENDERS_SYNC_EC'];
 
 /** Failures of nas.list; the codes come from the Edge and never contain a path. */
 export const NAS_ERRORS: Readonly<Record<string, string>> = {

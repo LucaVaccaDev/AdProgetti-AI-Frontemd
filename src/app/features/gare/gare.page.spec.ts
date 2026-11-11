@@ -66,4 +66,19 @@ describe('development-only routes', () => {
     expect(devRoutes(true).map((r) => r.path)).toEqual(['design', 'design/gara']);
     expect(devRoutes(false)).toEqual([]);
   });
+  it('lists each source with its open tenders and says in words when one failed', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.sources.set([
+      { name: 'TED', syncedAt: '2026-11-11T05:30:00Z', status: 'OK', errorCode: null, open: 60 },
+      { name: 'EUROPACONCORSI', syncedAt: null, status: 'FAILED', errorCode: 'EC_LOGIN_FAILED', open: 0 },
+    ]);
+    fixture.detectChanges();
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('60 gare aperte trovate');
+    expect(text).toContain('TED: 60 aperte');
+    expect(text).toContain('Europaconcorsi: 0 aperte. L’ultimo aggiornamento non è riuscito (accesso rifiutato).');
+  });
 });

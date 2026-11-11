@@ -1,11 +1,37 @@
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SystemService } from '../../core/system/system.service';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
 import { IconComponent, Tender, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
+
+const SOURCE_LABELS: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi' };
+
+/** Why a source failed, in words (codes come from the Edge and carry no details). */
+const SOURCE_ERRORS: Readonly<Record<string, string>> = {
+  EC_NO_CREDENTIALS: 'accesso non configurato sul Mac dello studio',
+  EC_LOGIN_FAILED: 'accesso rifiutato',
+  EC_BLOCKED: 'il sito ha bloccato la richiesta',
+  EC_UNAVAILABLE: 'il sito non risponde',
+  EC_UNREACHABLE: 'il sito non è raggiungibile',
+  EC_TIMEOUT: 'il sito è troppo lento',
+  TED_RATE_LIMIT: 'troppe richieste',
+  TED_UNAVAILABLE: 'il servizio non risponde',
+  TED_UNREACHABLE: 'il servizio non è raggiungibile',
+};
+
+/** Links come from outside (publishing portals): only plain https, no credentials in the address. */
+function isSafeLink(url: string): boolean {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && !u.username && !u.password;
+  } catch {
+    return false;
+  }
+}
 
 type FilterId = 'all' | 'compatible' | 'verify' | 'integrated' | 'discarded';
 
@@ -34,7 +60,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
           <ui-tabs label="Filtro gare" [tabs]="tabs()" [(selected)]="filter" />
           <span class="bar-actions">
             @if (canSync()) {
-              <button uiButton variant="secondary" type="button" [disabled]="syncing()" (click)="sync()">{{ syncing() ? 'Aggiornamento…' : 'Aggiorna da TED' }}</button>
+              <button uiButton variant="secondary" type="button" [disabled]="syncing()" (click)="sync()">{{ syncing() ? 'Aggiornamento…' : 'Aggiorna gare' }}</button>
             }
             <button uiButton variant="secondary" type="button" disabled><app-icon name="filter" />Filtri</button>
             <button uiButton variant="primary" type="button" disabled title="Disponibile con il modulo Gare"><app-icon name="plus" />Inserisci gara</button>
@@ -83,9 +109,12 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
             @if (n.manualDocuments) {
               <p class="small">{{ n.manualDocuments }} {{ n.manualDocuments === 1 ? 'gara richiede' : 'gare richiedono' }} documenti da caricare a mano.</p>
             }
-          } @else if (source(); as src) {
-            <p class="big">{{ src.total }} {{ src.total === 1 ? 'gara aperta' : 'gare aperte' }} su {{ src.name }}.</p>
-            <p class="small">{{ syncLine() }} Fattibilità e analisi dei documenti non sono ancora attive: le gare restano «da verificare».</p>
+          } @else if (sourceLines().length) {
+            <p class="big">{{ totalOpen() }} {{ totalOpen() === 1 ? 'gara aperta' : 'gare aperte' }} trovate.</p>
+            @for (l of sourceLines(); track l.name) {
+              <p class="small"><b>{{ l.label }}</b>: {{ l.open }} aperte. {{ l.state }}</p>
+            }
+            <p class="small">Fattibilità e analisi dei documenti non sono ancora attive: le gare restano «da verificare».</p>
           } @else {
             <p class="big">Nessuna ricerca disponibile.</p>
             <p class="small">La ricerca notturna sulle pubblicazioni non è ancora attiva.</p>
@@ -130,16 +159,22 @@ export class GarePage implements OnInit {
 
   protected readonly syncing = signal(false);
   protected readonly syncError = signal<string | null>(null);
-  protected readonly source = this.store.source;
   /** Starting the collection is an administrative action: the Edge applies its own whitelist as well. */
   protected readonly canSync = computed(() => this.auth.hasPermission('SETTINGS_MANAGE'));
-  protected readonly syncLine = computed(() => {
-    const s = this.store.source();
-    if (!s) return '';
-    if (s.status === 'FAILED') return 'L’ultimo aggiornamento non è riuscito.';
-    if (!s.syncedAt) return 'Non ancora aggiornato.';
-    return `Ultimo aggiornamento: ${new Date(s.syncedAt).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' })}.`;
-  });
+  protected readonly totalOpen = computed(() => this.store.sources().reduce((n, x) => n + x.open, 0));
+  protected readonly sourceLines = computed(() =>
+    this.store.sources().map((s) => ({
+      name: s.name,
+      label: SOURCE_LABELS[s.name] ?? s.name,
+      open: s.open,
+      state:
+        s.status === 'FAILED'
+          ? `L’ultimo aggiornamento non è riuscito${s.errorCode && SOURCE_ERRORS[s.errorCode] ? ` (${SOURCE_ERRORS[s.errorCode]})` : ''}.`
+          : !s.syncedAt
+            ? 'Non ancora aggiornato.'
+            : `Aggiornato: ${new Date(s.syncedAt).toLocaleString('it-IT', { timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short' })}.`,
+    })),
+  );
 
   ngOnInit(): void {
     this.service.load().subscribe();
@@ -148,14 +183,16 @@ export class GarePage implements OnInit {
   protected sync(): void {
     this.syncing.set(true);
     this.syncError.set(null);
-    this.system.runJob('TENDERS_SYNC').subscribe({
+    // Two jobs on the Edge, one per source. The second one is slow on purpose (one request every 3 seconds).
+    forkJoin([this.system.runJob('TENDERS_SYNC'), this.system.runJob('TENDERS_SYNC_EC')]).subscribe({
       next: () => {
-        // The job runs on the Edge; the projection arrives when it ends, so reload a little later and once more.
+        // The projection arrives when a job ends: reload a little later, then again once the slow one is done.
         setTimeout(() => this.service.load().subscribe(), 8000);
         setTimeout(() => {
           this.service.load().subscribe();
           this.syncing.set(false);
         }, 20000);
+        setTimeout(() => this.service.load().subscribe(), 300000);
       },
       error: () => {
         this.syncing.set(false);
@@ -166,7 +203,7 @@ export class GarePage implements OnInit {
 
   protected openTender(id: string): void {
     const url = this.store.tenders().find((t) => t.id === id)?.url;
-    if (url?.startsWith('https://ted.europa.eu/')) {
+    if (url && isSafeLink(url)) {
       window.open(url, '_blank', 'noopener,noreferrer');
       return;
     }

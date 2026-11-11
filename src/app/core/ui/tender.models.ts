@@ -23,8 +23,10 @@ export interface Tender {
   /** The missing requirement when an RTP is needed, e.g. "IA.02". */
   rtpRequirement?: string;
   historicalProbability: HistoricalProbability | null;
-  /** Public notice page (TED). When present the card opens it instead of the internal sheet. */
+  /** Public notice page (TED, or the publishing portal). When present the card opens it instead of the internal sheet. */
   url?: string;
+  /** Where the tender was found: TED or EUROPACONCORSI. */
+  source?: string;
   /** Local date `yyyy-mm-dd` of the publication. */
   publishedOn?: string;
 }

@@ -2,11 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { catchError, map, of, tap } from 'rxjs';
 import { Tender, TenderSummary } from '../ui/tender.models';
-import { TendersStore } from './tenders.store';
+import { TenderSource, TendersStore } from './tenders.store';
 
 /** Shape of the `tenders.list` projection (libs/contracts TendersListProjection). */
 interface TenderDto {
   id: string;
+  source: string;
   title: string;
   buyer: string | null;
   amount: number | null;
@@ -23,7 +24,7 @@ interface TenderDto {
 interface TendersResponse {
   available: boolean;
   updatedAt: string | null;
-  data: { source: string; syncedAt: string | null; lastStatus: string; total: number; tenders: TenderDto[] } | null;
+  data: { total: number; sources: TenderSource[]; tenders: TenderDto[] } | null;
 }
 
 const PROCEDURES: Readonly<Record<string, string>> = {
@@ -45,7 +46,8 @@ const localDate = (instant: Date): string => instant.toLocaleDateString('sv-SE',
 export function toTender(d: TenderDto, now: Date): Tender {
   const deadline = d.deadline ? new Date(d.deadline) : null;
   const days = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / DAY_MS) : null;
-  const procedure = (d.procedure && PROCEDURES[d.procedure]) || 'Procedura UE';
+  // TED sends a code (mapped here); Europaconcorsi already sends a readable label.
+  const procedure = (d.procedure && PROCEDURES[d.procedure]) || (d.source === 'EUROPACONCORSI' && d.procedure) || 'Procedura UE';
   return {
     id: d.id,
     typeLabel: days !== null && days <= TIGHT_DAYS ? `Tempo stretto · ${Math.max(days, 0)} gg` : procedure,
@@ -61,6 +63,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     historicalProbability: null,
     ...(d.url ? { url: d.url } : {}),
     publishedOn: d.published,
+    source: d.source,
   };
 }
 
@@ -85,7 +88,7 @@ export class TendersService {
   private apply(r: TendersResponse, now: Date): void {
     if (!r.available || !r.data) {
       this.store.available.set(false);
-      this.store.source.set(null);
+      this.store.sources.set([]);
       return;
     }
     const tenders = r.data.tenders.map((t) => toTender(t, now));
@@ -100,7 +103,7 @@ export class TendersService {
     };
     this.store.tenders.set(tenders);
     this.store.summary.set(summary);
-    this.store.source.set({ name: r.data.source, syncedAt: r.data.syncedAt, status: r.data.lastStatus, total: r.data.total });
+    this.store.sources.set(r.data.sources);
     this.store.available.set(true);
   }
 }
