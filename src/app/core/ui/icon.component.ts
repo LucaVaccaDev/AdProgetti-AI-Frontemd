@@ -31,6 +31,11 @@ const PATHS: Record<string, string[]> = {
   building: ['M4 21V9l8-5 8 5v12M9 21v-6h6v6'],
   chevronLeft: ['m15 5-7 7 7 7'],
   chevronRight: ['m9 5 7 7-7 7'],
+  arrowRight: ['M5 12h14m-6-6 6 6-6 6'],
+  arrowUpRight: ['M7 17 17 7M8 7h9v9'],
+  tick: ['m5 12.5 4.5 4.5L19 7.5'],
+  alert: ['m12 3 10 18H2z', 'M12 10v4.5M12 17.5v.01'],
+  bookmark: ['M6 4h12v17l-6-4-6 4z'],
   briefcase: ['M4 8h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z', 'M9 8V5h6v3'],
 };
 
