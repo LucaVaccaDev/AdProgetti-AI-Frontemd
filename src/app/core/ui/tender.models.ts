@@ -38,6 +38,16 @@ export interface Tender {
   decision?: TenderDecision;
   /** Local date `yyyy-mm-dd` of the publication. */
   publishedOn?: string;
+  /** Where the tender documents stand (the files stay on the Edge, D-30). Absent when the Edge sent nothing. */
+  documents?: TenderDocuments;
+}
+
+/** The disciplinare of a tender: kept on the Edge ("AVAILABLE"), too large to fetch (upload by hand) or not fetched (upload). */
+export interface TenderDocuments {
+  state: 'AVAILABLE' | 'TOO_LARGE' | 'TO_UPLOAD';
+  files: readonly { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
+  /** Outcome of reading the requirements, when they were read. */
+  analysis: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
 }
 
 /** Counters of "Stato gare" and the night search box (MENU §5.1). All null/absent until the Hub provides them. */

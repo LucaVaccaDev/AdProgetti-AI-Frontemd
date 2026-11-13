@@ -20,7 +20,12 @@ interface TenderDto {
   lots: number;
   url: string | null;
   decision?: TenderDecision;
+  docState?: 'DISPONIBILE' | 'TROPPO_GRANDE' | 'DA_CARICARE';
+  docs?: { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
+  analysis?: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
 }
+
+const DOC_STATES = { DISPONIBILE: 'AVAILABLE', TROPPO_GRANDE: 'TOO_LARGE', DA_CARICARE: 'TO_UPLOAD' } as const;
 
 interface TendersResponse {
   available: boolean;
@@ -66,6 +71,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     publishedOn: d.published,
     source: d.source,
     ...(d.decision ? { decision: d.decision } : {}),
+    ...(d.docState ? { documents: { state: DOC_STATES[d.docState] ?? 'TO_UPLOAD', files: d.docs ?? [], analysis: d.analysis ?? null } } : {}),
   };
 }
 

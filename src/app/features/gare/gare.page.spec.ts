@@ -76,6 +76,25 @@ describe('GarePage', () => {
   });
 });
 
+describe('GarePage — disciplinare line on the card', () => {
+  it('says in words where the documents stand and shows nothing when the Edge sent none', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    const file = { id: 'a', name: 'Disciplinare.pdf', size: 10, origin: 'SCARICATO' as const };
+    store.available.set(true);
+    store.tenders.set([
+      t('1', { documents: { state: 'AVAILABLE', files: [file], analysis: 'ANALIZZATA' } }),
+      t('2', { documents: { state: 'TOO_LARGE', files: [], analysis: null } }),
+      t('3', { documents: { state: 'TO_UPLOAD', files: [], analysis: null } }),
+      t('4', {}),
+    ]);
+    fixture.detectChanges();
+    const lines = [...(fixture.nativeElement as HTMLElement).querySelectorAll('ui-tender-card')].map((c) => c.querySelector('.docs')?.textContent?.trim() ?? null);
+    expect(lines).toEqual(['Disciplinare: 1 documento · analizzato', 'Disciplinare oltre 100 MB: da caricare a mano', 'Disciplinare non scaricato: da caricare', null]);
+  });
+});
+
 describe('development-only routes', () => {
   it('the sample page /design is routed only in development', () => {
     expect(devRoutes(true).map((r) => r.path)).toEqual(['design', 'design/gara']);

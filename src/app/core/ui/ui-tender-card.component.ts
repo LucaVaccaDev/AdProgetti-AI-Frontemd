@@ -45,6 +45,9 @@ import { UiPillComponent } from './ui-pill.component';
         </span>
       </div>
       <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
+      @if (docLine(); as line) {
+        <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
+      }
     </div>
   `,
   styles: `
@@ -66,6 +69,8 @@ import { UiPillComponent } from './ui-pill.component';
     .round.save { border-color: transparent; background: var(--lilac-soft); }
     .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
     .prob b { color: var(--text); font-weight: 600; }
+    .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .docs[data-state='TOO_LARGE'] { color: var(--text); font-weight: 600; }
   `,
 })
 export class UiTenderCardComponent {
@@ -89,6 +94,17 @@ export class UiTenderCardComponent {
   });
   protected readonly amount = computed(() => (this.tender().amount === null ? 'Importo non indicato' : formatAmount(this.tender().amount!)));
   protected readonly due = computed(() => formatDayMonth(this.tender().deadline));
+  /** One honest line about the disciplinare; nothing when the Edge sent no information about documents. */
+  protected readonly docLine = computed(() => {
+    const d = this.tender().documents;
+    if (!d) return null;
+    if (d.state === 'AVAILABLE') {
+      const n = d.files.length;
+      const read = d.analysis === 'ANALIZZATA' ? 'analizzato' : d.analysis === 'INCOMPLETA' ? 'analisi incompleta' : d.analysis === 'FALLITA' ? 'analisi non riuscita' : 'analisi in corso';
+      return `Disciplinare: ${n === 1 ? '1 documento' : n + ' documenti'} · ${read}`;
+    }
+    return d.state === 'TOO_LARGE' ? 'Disciplinare oltre 100 MB: da caricare a mano' : 'Disciplinare non scaricato: da caricare';
+  });
   protected readonly probability = computed(() => {
     const p = this.tender().historicalProbability;
     return p ? PROBABILITY_LABELS[p] : '—';

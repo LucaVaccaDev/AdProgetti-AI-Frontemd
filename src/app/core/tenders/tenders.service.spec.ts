@@ -21,6 +21,15 @@ describe('toTender', () => {
     expect(t.historicalProbability).toBeNull();
   });
 
+  it('carries where the documents stand, and nothing when the Edge says nothing', () => {
+    expect(toTender(dto(), now).documents).toBeUndefined();
+    const files = [{ id: 'a1', name: 'Disciplinare.pdf', size: 1000, origin: 'SCARICATO' }];
+    expect(toTender(dto({ docState: 'DISPONIBILE', docs: files, analysis: 'ANALIZZATA' }), now).documents)
+      .toEqual({ state: 'AVAILABLE', files, analysis: 'ANALIZZATA' });
+    expect(toTender(dto({ docState: 'TROPPO_GRANDE' }), now).documents).toEqual({ state: 'TOO_LARGE', files: [], analysis: null });
+    expect(toTender(dto({ docState: 'DA_CARICARE' }), now).documents?.state).toBe('TO_UPLOAD');
+  });
+
   it('labels a close deadline as "Tempo stretto"', () => {
     expect(toTender(dto({ deadline: '2026-11-16T10:00:00Z' }), now).typeLabel).toBe('Tempo stretto · 5 gg');
   });
