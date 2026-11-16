@@ -130,4 +130,33 @@ describe('UiTenderCardComponent', () => {
     const { el } = render({});
     expect(el.querySelector('button.upload')).toBeNull();
   });
+
+  it('shows the percentage and says when it is provisional', () => {
+    const { el } = render({ feasibility: { percent: 82 }, feasibilityProvisional: true });
+    expect(el.textContent).toContain('82');
+    expect(el.textContent).toContain('Calcolo provvisorio');
+    expect(render({ feasibility: { percent: 82 } }).el.textContent).not.toContain('Calcolo provvisorio');
+  });
+
+  it('asks a partner, with the missing requirement, when one is missing', () => {
+    const { el } = render({ feasibility: { percent: 50, rtpRequired: true }, rtpRequirement: 'E.20' });
+    expect(el.textContent).toContain('Serve RTP · E.20');
+  });
+
+  it('offers the detail only to who may see the studio figures, and only when there is a result', () => {
+    const detail = (allowed: boolean, t: Partial<Tender>) => {
+      const { f, el } = render(t);
+      f.componentRef.setInput('detailAllowed', allowed);
+      f.detectChanges();
+      return { f, button: el.querySelector<HTMLButtonElement>('button.detail') };
+    };
+    expect(detail(false, { feasibility: { percent: 80 } }).button).toBeNull();
+    expect(detail(true, { feasibility: { percent: null } }).button).toBeNull();
+    const { f, button } = detail(true, { feasibility: { percent: 80 } });
+    const asked: string[] = [];
+    f.componentInstance.showCompatibility.subscribe((id) => asked.push(id));
+    button!.click();
+    expect(asked).toEqual(['t1']);
+    expect(detail(true, { feasibility: { percent: null, rtpRequired: true } }).button).not.toBeNull();
+  });
 });

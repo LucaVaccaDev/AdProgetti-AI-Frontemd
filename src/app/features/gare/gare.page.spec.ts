@@ -257,6 +257,89 @@ describe('GarePage — uploading a document by hand (D-31)', () => {
   });
 });
 
+describe('GarePage — requirement-by-requirement detail', () => {
+  const answer = {
+    notice: 'EC-1', asOf: '2026-11-02', percent: 67, rtpRequired: true, provisional: true, rtpRequirement: 'E.20', satisfied: 2,
+    missing: 1, unverifiable: 0,
+    rows: [
+      { kind: 'SERVIZIO', label: 'E.20', outcome: 'MANCANTE', required: 200000, have: 110000, lacking: 90000, requiredServices: null, haveServices: 2, years: 10, provisional: false, reason: 'ANNI_10', page: 12, quote: 'x' },
+      { kind: 'FATTURATO', label: 'Fatturato', outcome: 'SODDISFATTO', required: 1200000, have: 1260054, lacking: 0, requiredServices: null, haveServices: null, years: 3, provisional: true, reason: null, page: 14, quote: 'y' },
+      { kind: 'PERSONALE', label: 'Coordinatore', outcome: 'NON_VERIFICABILE', required: null, have: null, lacking: null, requiredServices: null, haveServices: null, years: null, provisional: false, reason: 'NON_ANCORA_VERIFICABILE', page: 20, quote: 'z' },
+    ],
+  };
+
+  function manager() {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { hasPermission: (p: string) => p === 'TENDERS_ALL' } }],
+    });
+    const fixture = TestBed.createComponent(GarePage);
+    TestBed.inject(TendersStore).available.set(true);
+    TestBed.inject(TendersStore).tenders.set([t('EC-1', { feasibility: { percent: 67, rtpRequired: true }, rtpRequirement: 'E.20' })]);
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement, http: TestBed.inject(HttpTestingController) };
+  }
+
+  afterEach(() => vi.useRealTimers());
+
+  it('asks the studio, polls the command and shows each requirement with what is missing and why', () => {
+    vi.useFakeTimers();
+    const { fixture, el, http } = manager();
+    el.querySelector<HTMLButtonElement>('button.detail')!.click();
+    http.expectOne('/api/tenders/EC-1/compatibility').flush({ commandId: 'c1' });
+    vi.advanceTimersByTime(1); // the first poll runs on a timer
+    http.expectOne('/api/commands/c1').flush({ id: 'c1', type: 'tenders.compare', status: 'SUCCEEDED', createdAt: 'x', result: answer, errorCode: null });
+    fixture.detectChanges();
+
+    const text = el.querySelector('.compat')!.textContent!;
+    expect(text).toContain('67% dei requisiti verificabili è soddisfatto');
+    expect(text).toContain('Calcolo provvisorio');
+    expect(text).toContain('Mancante');
+    expect(text).toContain('90.000');
+    expect(text).toContain('Periodo non indicato: considerati gli ultimi 10 anni');
+    expect(text).toContain('Non ancora verificabile');
+    expect(text).toContain('pag. 12');
+    expect(el.querySelectorAll('.compat tbody tr').length).toBe(3);
+    el.querySelector<HTMLButtonElement>('.compat button')!.click();
+    fixture.detectChanges();
+    expect(el.querySelector('.compat')).toBeNull();
+  });
+
+  it('says so when the requirements were not read completely', () => {
+    vi.useFakeTimers();
+    const { fixture, el, http } = manager();
+    el.querySelector<HTMLButtonElement>('button.detail')!.click();
+    http.expectOne('/api/tenders/EC-1/compatibility').flush({ commandId: 'c2' });
+    vi.advanceTimersByTime(1); // the first poll runs on a timer
+    http.expectOne('/api/commands/c2').flush({ id: 'c2', type: 'tenders.compare', status: 'FAILED', createdAt: 'x', result: null, errorCode: 'NOT_AVAILABLE' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('non ancora letti completamente');
+  });
+
+  it('tells the manager to approve references when none is approved yet', () => {
+    vi.useFakeTimers();
+    const { fixture, el, http } = manager();
+    el.querySelector<HTMLButtonElement>('button.detail')!.click();
+    http.expectOne('/api/tenders/EC-1/compatibility').flush({ commandId: 'c3' });
+    vi.advanceTimersByTime(1);
+    http.expectOne('/api/commands/c3').flush({ id: 'c3', type: 'tenders.compare', status: 'FAILED', createdAt: 'x', result: null, errorCode: 'NO_APPROVED_REFERENCES' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('approva le referenze');
+  });
+
+  it('shows no detail button to who is not the tender manager', () => {
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(),
+        { provide: AuthService, useValue: { hasPermission: () => false } }],
+    });
+    const fixture = TestBed.createComponent(GarePage);
+    TestBed.inject(TendersStore).available.set(true);
+    TestBed.inject(TendersStore).tenders.set([t('EC-1', { feasibility: { percent: 80 } })]);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('button.detail')).toBeNull();
+  });
+});
+
 describe('development-only routes', () => {
   it('the sample page /design is routed only in development', () => {
     expect(devRoutes(true).map((r) => r.path)).toEqual(['design', 'design/gara']);

@@ -29,6 +29,8 @@ export interface Tender {
   feasibility: { percent: number | null; reported?: boolean; rtpRequired?: boolean; blocking?: boolean };
   /** The missing requirement when an RTP is needed, e.g. "IA.02". */
   rtpRequirement?: string;
+  /** True when the percentage depends on turnover that is not confirmed yet (D-26): never shown as certain. */
+  feasibilityProvisional?: boolean;
   historicalProbability: HistoricalProbability | null;
   /** Public notice page (TED, or the publishing portal). When present the card opens it instead of the internal sheet. */
   url?: string;
@@ -48,6 +50,51 @@ export interface TenderDocuments {
   files: readonly { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
   /** Outcome of reading the requirements, when they were read. */
   analysis: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
+}
+
+/** One requirement of a tender compared with what the studio can prove (`tenders.compare`, answered on request only). */
+export interface CompatibilityRow {
+  kind: 'SERVIZIO' | 'FATTURATO' | 'PERSONALE' | 'DOCUMENTO';
+  label: string;
+  outcome: 'SODDISFATTO' | 'MANCANTE' | 'NON_VERIFICABILE';
+  required: number | null;
+  have: number | null;
+  lacking: number | null;
+  requiredServices: number | null;
+  haveServices: number | null;
+  years: number | null;
+  provisional: boolean;
+  reason: string | null;
+  page: number | null;
+  quote: string | null;
+}
+
+export interface Compatibility {
+  notice: string;
+  asOf: string;
+  percent: number | null;
+  rtpRequired: boolean;
+  provisional: boolean;
+  rtpRequirement: string | null;
+  satisfied: number;
+  missing: number;
+  unverifiable: number;
+  rows: CompatibilityRow[];
+}
+
+/** Why a requirement could not be checked, in words. */
+export function reasonLabel(reason: string | null): string {
+  if (!reason) return '';
+  if (reason.startsWith('ANNI_MANCANTI:')) return `Fatturato non noto per ${reason.slice('ANNI_MANCANTI:'.length).split(',').join(', ')}`;
+  const labels: Record<string, string> = {
+    NON_CITATO: 'Requisito non verificato nel testo del disciplinare',
+    NESSUN_ID_OPERA: 'ID opera non indicato',
+    NESSUNA_QUANTITA: 'Importo e numero di servizi non indicati',
+    ANNI_NON_INDICATI: 'Periodo non indicato',
+    ANNI_10: 'Periodo non indicato: considerati gli ultimi 10 anni',
+    NON_ANCORA_VERIFICABILE: 'Non ancora verificabile (professionisti e documenti dello studio non ancora caricati)',
+  };
+  return labels[reason] ?? 'Da controllare';
 }
 
 /** A click on "Apri" or "Scarica" of one kept document of a tender card. */

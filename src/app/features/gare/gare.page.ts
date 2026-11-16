@@ -7,7 +7,7 @@ import { SystemService } from '../../core/system/system.service';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
-import { IconComponent, Tender, TenderDocumentRequest, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
+import { Compatibility, IconComponent, Tender, TenderDocumentRequest, reasonLabel, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
 
 const PAGE_SIZE = 24;
 
@@ -119,6 +119,43 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
           </span>
         </div>
 
+        @if (compatBusy()) {
+          <p class="empty" role="status">Confronto con i requisiti dello studio in corso…</p>
+        }
+        @if (compatError()) {
+          <p class="empty" role="alert">{{ compatError() }}</p>
+        }
+        @if (compat(); as c) {
+          <ui-card>
+            <section class="compat" aria-label="Dettaglio della fattibilità">
+              <header>
+                <h2>Fattibilità · {{ c.title }}</h2>
+                <button type="button" class="mini" (click)="closeCompat()" aria-label="Chiudi il dettaglio">Chiudi</button>
+              </header>
+              <p class="note">
+                @if (c.data.percent === null) { Da valutare: troppi requisiti non verificabili. } @else { {{ c.data.percent }}% dei requisiti verificabili è soddisfatto. }
+                {{ c.data.satisfied }} soddisfatti · {{ c.data.missing }} mancanti · {{ c.data.unverifiable }} non verificabili.
+                @if (c.data.provisional) { Calcolo provvisorio: dipende dal fatturato non ancora confermato (anni 2024 e 2025). }
+                Calcolato alla data di pubblicazione ({{ c.data.asOf }}), solo con le referenze approvate.
+              </p>
+              <table>
+                <thead><tr><th>Requisito</th><th>Esito</th><th>Richiesto</th><th>Lo studio</th><th>Manca</th><th>Fonte</th></tr></thead>
+                <tbody>
+                  @for (r of c.data.rows; track $index) {
+                    <tr [attr.data-outcome]="r.outcome">
+                      <td>{{ kindLabel(r.kind) }} {{ r.label }}</td>
+                      <td>{{ outcomeLabel(r.outcome) }}@if (r.provisional) { (provvisorio) }@if (r.reason) { <small>{{ reason(r.reason) }}</small> }</td>
+                      <td>{{ requirement(r) }}</td>
+                      <td>{{ have(r) }}</td>
+                      <td>{{ lacking(r) }}</td>
+                      <td>@if (r.page) { pag. {{ r.page }} }</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </section>
+          </ui-card>
+        }
         @if (decisionError()) {
           <p class="empty" role="alert">{{ decisionError() }}</p>
         }
@@ -140,7 +177,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" (uploadDocument)="chooseFile($event)" />
+              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" (uploadDocument)="chooseFile($event)" [detailAllowed]="canReferences()" (showCompatibility)="showCompatibility($event)" />
             }
           </div>
           @if (remaining() > 0) {
@@ -203,6 +240,15 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
     .bar-actions { display: flex; gap: var(--s1); align-items: center; flex-wrap: wrap; }
     .sort { display: flex; align-items: center; gap: var(--s1); font-size: 12px; color: var(--muted); }
     .sort select { height: 40px; border-radius: var(--radius-ctl); border: 1px solid var(--line); background: var(--surface, #fff); padding: 0 var(--s1); font-size: 14px; color: var(--text); }
+    .compat { padding: var(--s2); overflow-x: auto; }
+    .compat header { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+    .compat h2 { font-size: 17px; margin: 0; }
+    .compat .note { color: var(--muted); font-size: 13px; margin: var(--s1) 0; }
+    .compat table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    .compat th, .compat td { text-align: left; padding: 6px var(--s1); border-top: 1px solid var(--line); vertical-align: top; }
+    .compat small { display: block; color: var(--muted); }
+    .compat tr[data-outcome='MANCANTE'] td:nth-child(2) { color: var(--red, #c0392b); font-weight: 600; }
+    .compat .mini { height: 28px; padding: 0 var(--s2); border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
     .more { display: flex; justify-content: center; margin: var(--s2) 0 0; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--s2); }
     .status { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
@@ -287,6 +333,58 @@ export class GarePage implements OnInit {
   protected undo(id: string): void {
     this.decisionError.set(null);
     this.service.clear(id).subscribe({ error: (e: unknown) => this.decisionError.set(decisionFailure(e)) });
+  }
+
+  protected readonly compat = signal<{ title: string; data: Compatibility } | null>(null);
+  protected readonly compatBusy = signal(false);
+  protected readonly compatError = signal<string | null>(null);
+
+  /** Asks the studio for the comparison of one tender (the Hub relays the command and erases the answer soon after). */
+  protected showCompatibility(tenderId: string): void {
+    this.compatError.set(null);
+    this.compatBusy.set(true);
+    const title = this.store.tenders().find((t) => t.id === tenderId)?.title ?? tenderId;
+    this.service.compatibility(tenderId).subscribe({
+      next: (data) => {
+        this.compatBusy.set(false);
+        this.compat.set({ title, data });
+      },
+      error: (e: unknown) => {
+        this.compatBusy.set(false);
+        this.compatError.set(e instanceof Error && e.message ? e.message : 'Impossibile leggere il dettaglio della fattibilità.');
+      },
+    });
+  }
+
+  protected closeCompat(): void {
+    this.compat.set(null);
+  }
+
+  protected kindLabel(kind: string): string {
+    return { SERVIZIO: 'Servizi', FATTURATO: 'Fatturato', PERSONALE: 'Personale', DOCUMENTO: 'Documento' }[kind] ?? kind;
+  }
+  protected outcomeLabel(outcome: string): string {
+    return { SODDISFATTO: 'Soddisfatto', MANCANTE: 'Mancante', NON_VERIFICABILE: 'Non verificabile' }[outcome] ?? outcome;
+  }
+  protected reason(code: string): string {
+    return reasonLabel(code);
+  }
+  private euro(v: number): string {
+    return v.toLocaleString('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  }
+  protected requirement(r: Compatibility['rows'][number]): string {
+    const parts: string[] = [];
+    if (r.required !== null) parts.push(this.euro(r.required));
+    if (r.requiredServices !== null) parts.push(`${r.requiredServices} serv.`);
+    if (r.years !== null) parts.push(`${r.years} anni`);
+    return parts.join(' · ') || '—';
+  }
+  protected have(r: Compatibility['rows'][number]): string {
+    if (r.have === null) return '—';
+    return r.haveServices !== null ? `${this.euro(r.have)} · ${r.haveServices} serv.` : this.euro(r.have);
+  }
+  protected lacking(r: Compatibility['rows'][number]): string {
+    return r.lacking === null || r.lacking === 0 ? '—' : this.euro(r.lacking);
   }
 
   protected readonly documentError = signal<string | null>(null);

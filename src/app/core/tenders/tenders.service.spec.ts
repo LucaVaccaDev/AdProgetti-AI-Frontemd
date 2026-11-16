@@ -21,6 +21,19 @@ describe('toTender', () => {
     expect(t.historicalProbability).toBeNull();
   });
 
+  it('takes the percentage, the partner flag and the provisional mark from the Edge, nothing else', () => {
+    const t = toTender(dto({ feasibility: { percent: 67, rtp: true, provisional: true, rtpRequirement: 'E.20' } }), now);
+    expect(t.feasibility).toEqual({ percent: 67, rtpRequired: true });
+    expect(t.rtpRequirement).toBe('E.20');
+    expect(t.feasibilityProvisional).toBe(true);
+    const clean = toTender(dto({ feasibility: { percent: 90, rtp: false, provisional: false, rtpRequirement: null } }), now);
+    expect(clean.feasibility).toEqual({ percent: 90 });
+    expect(clean.rtpRequirement).toBeUndefined();
+    expect(clean.feasibilityProvisional).toBeUndefined();
+    expect(toTender(dto({ feasibility: { percent: null, rtp: false, provisional: false, rtpRequirement: null } }), now).feasibility)
+      .toEqual({ percent: null });
+  });
+
   it('carries where the documents stand, and nothing when the Edge says nothing', () => {
     expect(toTender(dto(), now).documents).toBeUndefined();
     const files = [{ id: 'a1', name: 'Disciplinare.pdf', size: 1000, origin: 'SCARICATO' }];

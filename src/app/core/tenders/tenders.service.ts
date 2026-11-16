@@ -1,7 +1,8 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { catchError, map, of, tap } from 'rxjs';
-import { Tender, TenderDecision, TenderSummary } from '../ui/tender.models';
+import { catchError, map, of, switchMap, tap, throwError } from 'rxjs';
+import { Compatibility, Tender, TenderDecision, TenderSummary } from '../ui/tender.models';
+import { SystemService, describeFailure } from '../system/system.service';
 import { TenderSource, TendersStore } from './tenders.store';
 
 /** Shape of the `tenders.list` projection (libs/contracts TendersListProjection). */
@@ -23,6 +24,8 @@ interface TenderDto {
   docState?: 'DISPONIBILE' | 'TROPPO_GRANDE' | 'DA_CARICARE';
   docs?: { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
   analysis?: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
+  /** Summary of the comparison with the studio's requirements: a result only, never the studio's amounts. */
+  feasibility?: { percent: number | null; rtp: boolean; provisional: boolean; rtpRequirement: string | null } | null;
 }
 
 const DOC_STATES = { DISPONIBILE: 'AVAILABLE', TROPPO_GRANDE: 'TOO_LARGE', DA_CARICARE: 'TO_UPLOAD' } as const;
@@ -65,7 +68,9 @@ export function toTender(d: TenderDto, now: Date): Tender {
     amount: d.amount !== null && (d.currency === 'EUR' || d.currency === null) ? d.amount : null,
     deadline: deadline ? localDate(deadline) : '',
     workIds: d.cpv,
-    feasibility: { percent: null },
+    feasibility: { percent: d.feasibility?.percent ?? null, ...(d.feasibility?.rtp ? { rtpRequired: true } : {}) },
+    ...(d.feasibility?.rtp && d.feasibility.rtpRequirement ? { rtpRequirement: d.feasibility.rtpRequirement } : {}),
+    ...(d.feasibility?.provisional ? { feasibilityProvisional: true } : {}),
     historicalProbability: null,
     ...(d.url ? { url: d.url } : {}),
     publishedOn: d.published,
@@ -80,6 +85,26 @@ export function toTender(d: TenderDto, now: Date): Tender {
 export class TendersService {
   private readonly http = inject(HttpClient);
   private readonly store = inject(TendersStore);
+  private readonly system = inject(SystemService);
+
+  /**
+   * The requirement-by-requirement comparison of one tender with what the studio can prove. It holds the studio's own
+   * amounts, so it is a command answered for this request only (tender manager) and nothing is kept in the browser.
+   */
+  compatibility(tenderId: string) {
+    return this.http.get<{ commandId: string }>(`/api/tenders/${encodeURIComponent(tenderId)}/compatibility`).pipe(
+      switchMap((r) => this.system.await<Compatibility>(r.commandId)),
+      switchMap((c) =>
+        c.status === 'SUCCEEDED' && c.result
+          ? of(c.result)
+          : throwError(() => new Error(c.errorCode === 'NOT_AVAILABLE'
+                ? 'Requisiti non ancora letti completamente per questa gara.'
+                : c.errorCode === 'NO_APPROVED_REFERENCES'
+                  ? 'Nessuna referenza approvata: approva le referenze per calcolare la fattibilità.'
+                  : describeFailure(c))),
+      ),
+    );
+  }
 
   load() {
     return this.http.get<TendersResponse>('/api/tenders').pipe(

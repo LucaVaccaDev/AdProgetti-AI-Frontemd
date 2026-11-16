@@ -44,6 +44,12 @@ import { UiPillComponent } from './ui-pill.component';
           <button type="button" class="round save" [attr.aria-label]="'Salva la gara ' + tender().title" (click)="save.emit(tender().id)"><app-icon name="bookmark" [size]="16" /></button>
         </span>
       </div>
+      @if (tender().feasibilityProvisional) {
+        <p class="docs">Calcolo provvisorio: dipende dal fatturato non ancora confermato.</p>
+      }
+      @if (detailAllowed() && (f().percent !== null || f().rtpRequired)) {
+        <button type="button" class="mini detail" (click)="showCompatibility.emit(tender().id)" [attr.aria-label]="'Dettaglio della fattibilità della gara ' + tender().title">Dettaglio fattibilità</button>
+      }
       <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
@@ -83,6 +89,7 @@ import { UiPillComponent } from './ui-pill.component';
     .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
     .upload { margin-top: 6px; }
+    .detail { margin-top: 6px; }
     .files { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: 6px; }
     .files li { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
     .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
@@ -100,6 +107,9 @@ export class UiTenderCardComponent {
   readonly restore = output<string>();
   /** Opens a kept document of the tender (the page shows it in a window). */
   readonly viewDocument = output<TenderDocumentRequest>();
+  /** Who may see the studio's figures (tender manager) gets the button for the requirement-by-requirement detail. */
+  readonly detailAllowed = input(false);
+  readonly showCompatibility = output<string>();
   /** The user wants to add a document by hand (the page asks for the file and sends it). */
   readonly uploadDocument = output<string>();
   /** Saves a kept document of the tender. */
