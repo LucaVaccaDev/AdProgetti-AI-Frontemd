@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FEASIBILITY_TINT, feasibilityState } from './feasibility';
 import { IconComponent } from './icon.component';
 import { formatAmount, formatDayMonth } from './it-format';
-import { PROBABILITY_LABELS, Tender, statusLabel } from './tender.models';
+import { PROBABILITY_LABELS, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
 import { UiFeasibilityRingComponent } from './ui-feasibility-ring.component';
 import { UiPillComponent } from './ui-pill.component';
 
@@ -47,6 +47,17 @@ import { UiPillComponent } from './ui-pill.component';
       <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
+        @if (files().length) {
+          <ul class="files">
+            @for (file of files(); track file.id) {
+              <li>
+                <span class="fname" [title]="file.name">{{ file.name }}</span>
+                <button type="button" class="mini" (click)="viewDocument.emit(request(file))" [attr.aria-label]="'Apri il documento ' + file.name">Apri</button>
+                <button type="button" class="mini" (click)="downloadDocument.emit(request(file))" [attr.aria-label]="'Scarica il documento ' + file.name">Scarica</button>
+              </li>
+            }
+          </ul>
+        }
       }
     </div>
   `,
@@ -70,6 +81,9 @@ import { UiPillComponent } from './ui-pill.component';
     .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
     .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .files { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: 6px; }
+    .files li { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
+    .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
     .docs[data-state='TOO_LARGE'] { color: var(--text); font-weight: 600; }
   `,
 })
@@ -82,6 +96,10 @@ export class UiTenderCardComponent {
   readonly reject = output<string>();
   /** Takes a decision back: cancels an acceptance or recovers a discarded tender. */
   readonly restore = output<string>();
+  /** Opens a kept document of the tender (the page shows it in a window). */
+  readonly viewDocument = output<TenderDocumentRequest>();
+  /** Saves a kept document of the tender. */
+  readonly downloadDocument = output<TenderDocumentRequest>();
 
   protected readonly f = computed(() => this.tender().feasibility);
   readonly state = computed(() =>
@@ -105,6 +123,14 @@ export class UiTenderCardComponent {
     }
     return d.state === 'TOO_LARGE' ? 'Disciplinare oltre 100 MB: da caricare a mano' : 'Disciplinare non scaricato: da caricare';
   });
+  /** Only documents the studio really keeps can be opened. */
+  protected readonly files = computed(() => {
+    const d = this.tender().documents;
+    return d?.state === 'AVAILABLE' ? d.files : [];
+  });
+  protected request(file: { id: string; name: string }): TenderDocumentRequest {
+    return { tenderId: this.tender().id, documentId: file.id, name: file.name };
+  }
   protected readonly probability = computed(() => {
     const p = this.tender().historicalProbability;
     return p ? PROBABILITY_LABELS[p] : '—';

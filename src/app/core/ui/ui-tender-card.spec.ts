@@ -95,4 +95,26 @@ describe('UiTenderCardComponent', () => {
       expect(restored).toEqual(['t1']);
     },
   );
+
+  it('offers Apri and Scarica for each kept document and emits which one', () => {
+    const file = { id: 'd1', name: 'Disciplinare.pdf', size: 10, origin: 'SCARICATO' as const };
+    const { f, el } = render({ documents: { state: 'AVAILABLE', files: [file], analysis: null } });
+    const views: unknown[] = [];
+    const downloads: unknown[] = [];
+    f.componentInstance.viewDocument.subscribe((r) => views.push(r));
+    f.componentInstance.downloadDocument.subscribe((r) => downloads.push(r));
+    const [open, save] = [...el.querySelectorAll<HTMLButtonElement>('.files button')];
+    expect(open.textContent?.trim()).toBe('Apri');
+    expect(save.textContent?.trim()).toBe('Scarica');
+    open.click();
+    save.click();
+    const expected = { tenderId: 't1', documentId: 'd1', name: 'Disciplinare.pdf' };
+    expect(views).toEqual([expected]);
+    expect(downloads).toEqual([expected]);
+  });
+
+  it.each(['TOO_LARGE', 'TO_UPLOAD'] as const)('has no document buttons when the state is %s', (state) => {
+    const { el } = render({ documents: { state, files: [], analysis: null } });
+    expect(el.querySelector('.files')).toBeNull();
+  });
 });

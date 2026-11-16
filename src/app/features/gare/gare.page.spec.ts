@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageContext } from '../../core/ui/page-context';
 import { Tender } from '../../core/ui/ui';
@@ -92,6 +92,85 @@ describe('GarePage — disciplinare line on the card', () => {
     fixture.detectChanges();
     const lines = [...(fixture.nativeElement as HTMLElement).querySelectorAll('ui-tender-card')].map((c) => c.querySelector('.docs')?.textContent?.trim() ?? null);
     expect(lines).toEqual(['Disciplinare: 1 documento · analizzato', 'Disciplinare oltre 100 MB: da caricare a mano', 'Disciplinare non scaricato: da caricare', null]);
+  });
+});
+
+describe('GarePage — opening a kept document (D-31)', () => {
+  const file = { id: 'doc-1', name: 'Disciplinare.pdf', size: 10, origin: 'SCARICATO' as const };
+
+  function withDocument() {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    TestBed.inject(TendersStore).available.set(true);
+    TestBed.inject(TendersStore).tenders.set([t('EC-1', { documents: { state: 'AVAILABLE', files: [file], analysis: null } })]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, http: TestBed.inject(HttpTestingController), button: (label: string) =>
+      [...el.querySelectorAll<HTMLButtonElement>('.files button')].find((b) => b.textContent?.trim() === label)! };
+  }
+
+  function fakePopup() {
+    const popup = { opener: 'x', location: { href: '' }, document: { title: '', body: { textContent: '' } }, close: vi.fn() };
+    vi.spyOn(window, 'open').mockReturnValue(popup as unknown as Window);
+    return popup;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('opens the window at once, asks the Hub for the inline PDF and shows it in the window', () => {
+    const popup = fakePopup();
+    URL.createObjectURL = vi.fn(() => 'blob:pdf');
+    URL.revokeObjectURL = vi.fn();
+    const { fixture, button, http } = withDocument();
+    button('Apri').click();
+
+    expect(window.open).toHaveBeenCalledWith('', '_blank');
+    expect(popup.opener).toBeNull();
+    expect(popup.document.body.textContent).toContain('Apertura');
+    const req = http.expectOne((r) => r.url === '/api/tenders/EC-1/documents/doc-1');
+    expect(req.request.params.get('disposition')).toBe('inline');
+    expect(req.request.responseType).toBe('blob');
+    req.flush(new Blob(['%PDF-1.7'], { type: 'application/pdf' }));
+    fixture.detectChanges();
+    expect(popup.location.href).toBe('blob:pdf');
+  });
+
+  it.each<[number, string]>([
+    [503, 'Studio non collegato'],
+    [504, 'non ha risposto in tempo'],
+    [404, 'non è più disponibile'],
+    [413, 'supera i 100 MB'],
+    [403, 'permesso'],
+    [500, 'Impossibile aprire'],
+  ])('closes the window and says in words what went wrong (%s)', (status, words) => {
+    const popup = fakePopup();
+    const { fixture, el, button, http } = withDocument();
+    button('Apri').click();
+    http.expectOne((r) => r.url === '/api/tenders/EC-1/documents/doc-1').flush(new Blob([]), { status, statusText: 'x' });
+    fixture.detectChanges();
+    expect(popup.close).toHaveBeenCalled();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(words);
+  });
+
+  it('says so when the browser blocks the window and does not call the Hub', () => {
+    vi.spyOn(window, 'open').mockReturnValue(null);
+    const { fixture, el, button, http } = withDocument();
+    button('Apri').click();
+    fixture.detectChanges();
+    http.expectNone((r) => r.url.includes('/documents/'));
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('bloccato la finestra');
+  });
+
+  it('downloads with the attachment disposition and saves it under the document name', () => {
+    URL.createObjectURL = vi.fn(() => 'blob:save');
+    URL.revokeObjectURL = vi.fn();
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => undefined);
+    const { button, http } = withDocument();
+    button('Scarica').click();
+    const req = http.expectOne((r) => r.url === '/api/tenders/EC-1/documents/doc-1');
+    expect(req.request.params.get('disposition')).toBe('attachment');
+    req.flush(new Blob(['%PDF-1.7']));
+    expect(click).toHaveBeenCalledOnce();
   });
 });
 

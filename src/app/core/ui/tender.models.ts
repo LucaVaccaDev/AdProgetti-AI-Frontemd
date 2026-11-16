@@ -50,6 +50,13 @@ export interface TenderDocuments {
   analysis: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
 }
 
+/** A click on "Apri" or "Scarica" of one kept document of a tender card. */
+export interface TenderDocumentRequest {
+  tenderId: string;
+  documentId: string;
+  name: string;
+}
+
 /** Counters of "Stato gare" and the night search box (MENU §5.1). All null/absent until the Hub provides them. */
 export interface TenderSummary {
   foundToday: number | null;

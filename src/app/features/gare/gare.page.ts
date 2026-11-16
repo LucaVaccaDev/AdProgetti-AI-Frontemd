@@ -6,7 +6,7 @@ import { SystemService } from '../../core/system/system.service';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
-import { IconComponent, Tender, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
+import { IconComponent, Tender, TenderDocumentRequest, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
 
 const PAGE_SIZE = 24;
 
@@ -31,6 +31,17 @@ function decisionFailure(e: unknown): string {
   if (status === 404 || status === 409) return 'La gara non è più disponibile (scaduta o rimossa): aggiorna l’elenco.';
   if (status === 403) return 'Non hai il permesso di decidere sulle gare.';
   return 'Impossibile salvare la decisione: riprova tra poco.';
+}
+
+/** Why a document could not be opened, in words (the Hub answers with a status only). */
+function documentFailure(e: unknown): string {
+  const status = (e as { status?: number } | null)?.status;
+  if (status === 503) return 'Studio non collegato: il documento si apre quando il Mac dello studio è raggiungibile.';
+  if (status === 504) return 'Lo studio non ha risposto in tempo: riprova tra poco.';
+  if (status === 404) return 'Il documento non è più disponibile sul Mac dello studio.';
+  if (status === 413) return 'Il documento supera i 100 MB e non può essere aperto da qui.';
+  if (status === 403) return 'Non hai il permesso di aprire i documenti delle gare, oppure la funzione è disattivata.';
+  return 'Impossibile aprire il documento: riprova tra poco.';
 }
 
 /** Links come from outside (publishing portals): only plain https, no credentials in the address. */
@@ -94,13 +105,19 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         @if (decisionError()) {
           <p class="empty" role="alert">{{ decisionError() }}</p>
         }
+        @if (documentBusy()) {
+          <p class="empty" role="status">Apertura del documento in corso…</p>
+        }
+        @if (documentError()) {
+          <p class="empty" role="alert">{{ documentError() }}</p>
+        }
         @if (syncError()) {
           <p class="empty" role="alert">{{ syncError() }}</p>
         }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" />
+              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" />
             }
           </div>
           @if (remaining() > 0) {
@@ -247,6 +264,60 @@ export class GarePage implements OnInit {
   protected undo(id: string): void {
     this.decisionError.set(null);
     this.service.clear(id).subscribe({ error: (e: unknown) => this.decisionError.set(decisionFailure(e)) });
+  }
+
+  protected readonly documentError = signal<string | null>(null);
+  protected readonly documentBusy = signal(false);
+
+  /**
+   * Shows a kept document in a window of its own. The window is opened at once, while the click still counts for the
+   * browser, and receives the PDF when the studio has delivered it (a file is fetched with the session, so it cannot be a
+   * plain link). The file is only ever shown by the browser's own viewer: no HTML from it is put in the page.
+   */
+  protected viewDocument(r: TenderDocumentRequest): void {
+    this.documentError.set(null);
+    const popup = window.open('', '_blank');
+    if (!popup) {
+      this.documentError.set('Il browser ha bloccato la finestra: consenti i popup per questo sito e riprova.');
+      return;
+    }
+    popup.opener = null;
+    popup.document.title = r.name;
+    popup.document.body.textContent = 'Apertura del documento in corso…';
+    this.documentBusy.set(true);
+    this.service.document(r.tenderId, r.documentId, 'inline').subscribe({
+      next: (blob) => {
+        this.documentBusy.set(false);
+        const url = URL.createObjectURL(blob);
+        popup.location.href = url;
+        setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
+      },
+      error: (e: unknown) => {
+        this.documentBusy.set(false);
+        popup.close();
+        this.documentError.set(documentFailure(e));
+      },
+    });
+  }
+
+  protected downloadDocument(r: TenderDocumentRequest): void {
+    this.documentError.set(null);
+    this.documentBusy.set(true);
+    this.service.document(r.tenderId, r.documentId, 'attachment').subscribe({
+      next: (blob) => {
+        this.documentBusy.set(false);
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = r.name;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
+      },
+      error: (e: unknown) => {
+        this.documentBusy.set(false);
+        this.documentError.set(documentFailure(e));
+      },
+    });
   }
 
   protected openTender(id: string): void {

@@ -100,6 +100,17 @@ export class TendersService {
     );
   }
 
+  /**
+   * One kept document of a tender, as a PDF (D-31). The Hub asks the studio and forwards the file without keeping it,
+   * so the call can take a few seconds and fails with 503 when the studio is not connected.
+   */
+  document(tenderId: string, documentId: string, disposition: 'inline' | 'attachment') {
+    return this.http.get(`/api/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(documentId)}`, {
+      params: { disposition },
+      responseType: 'blob',
+    });
+  }
+
   /** Takes the decision back (cancels an acceptance, recovers a discarded tender). */
   clear(id: string) {
     return this.http.delete<void>(`/api/tenders/${encodeURIComponent(id)}/decision`).pipe(tap(() => this.setDecision(id, undefined)));
