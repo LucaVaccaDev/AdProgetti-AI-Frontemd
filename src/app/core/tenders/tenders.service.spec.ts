@@ -34,6 +34,13 @@ describe('toTender', () => {
       .toEqual({ percent: null });
   });
 
+  it('carries CIG and CUP when the Edge read them, and nothing when it did not', () => {
+    expect(toTender(dto({ cig: '1111111111, 2222222222', cup: 'J81B21000340001' }), now)).toMatchObject({ cig: '1111111111, 2222222222', cup: 'J81B21000340001' });
+    const none = toTender(dto({ cig: null, cup: null }), now);
+    expect(none.cig).toBeUndefined();
+    expect(none.cup).toBeUndefined();
+  });
+
   it('carries where the documents stand, and nothing when the Edge says nothing', () => {
     expect(toTender(dto(), now).documents).toBeUndefined();
     const files = [{ id: 'a1', name: 'Disciplinare.pdf', size: 1000, origin: 'SCARICATO' }];

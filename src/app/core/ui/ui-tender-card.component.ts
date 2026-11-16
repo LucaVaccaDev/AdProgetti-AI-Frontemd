@@ -50,6 +50,12 @@ import { UiPillComponent } from './ui-pill.component';
       @if (detailAllowed() && (f().percent !== null || f().rtpRequired)) {
         <button type="button" class="mini detail" (click)="showCompatibility.emit(tender().id)" [attr.aria-label]="'Dettaglio della fattibilità della gara ' + tender().title">Dettaglio fattibilità</button>
       }
+      @if (tender().cig || tender().cup) {
+        <p class="codes">
+          @if (tender().cig) { <span>CIG <strong>{{ tender().cig }}</strong></span> }
+          @if (tender().cup) { <span>CUP <strong>{{ tender().cup }}</strong></span> }
+        </p>
+      }
       <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
@@ -90,6 +96,8 @@ import { UiPillComponent } from './ui-pill.component';
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
     .upload { margin-top: 6px; }
     .detail { margin-top: 6px; }
+    .codes { display: flex; flex-wrap: wrap; gap: 4px var(--s2); margin: 6px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .codes strong { color: var(--text); font-weight: 600; user-select: all; }
     .files { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: 6px; }
     .files li { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
     .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }

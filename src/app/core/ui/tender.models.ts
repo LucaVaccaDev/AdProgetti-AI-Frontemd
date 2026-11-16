@@ -31,6 +31,9 @@ export interface Tender {
   rtpRequirement?: string;
   /** True when the percentage depends on turnover that is not confirmed yet (D-26): never shown as certain. */
   feasibilityProvisional?: boolean;
+  /** CIG and CUP read from the tender documents (several, comma separated, when the tender has lots). */
+  cig?: string;
+  cup?: string;
   historicalProbability: HistoricalProbability | null;
   /** Public notice page (TED, or the publishing portal). When present the card opens it instead of the internal sheet. */
   url?: string;

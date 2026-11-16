@@ -25,6 +25,8 @@ interface TenderDto {
   docs?: { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
   analysis?: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
   /** Summary of the comparison with the studio's requirements: a result only, never the studio's amounts. */
+  cig?: string | null;
+  cup?: string | null;
   feasibility?: { percent: number | null; rtp: boolean; provisional: boolean; rtpRequirement: string | null } | null;
 }
 
@@ -72,6 +74,8 @@ export function toTender(d: TenderDto, now: Date): Tender {
     ...(d.feasibility?.rtp && d.feasibility.rtpRequirement ? { rtpRequirement: d.feasibility.rtpRequirement } : {}),
     ...(d.feasibility?.provisional ? { feasibilityProvisional: true } : {}),
     historicalProbability: null,
+    ...(d.cig ? { cig: d.cig } : {}),
+    ...(d.cup ? { cup: d.cup } : {}),
     ...(d.url ? { url: d.url } : {}),
     publishedOn: d.published,
     source: d.source,
