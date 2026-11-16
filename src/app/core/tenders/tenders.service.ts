@@ -111,6 +111,19 @@ export class TendersService {
     });
   }
 
+  /**
+   * Sends a document by hand (up to 100 MB). The body is the file itself, so the Hub can pass it on to the studio as it
+   * arrives; the events carry the progress.
+   */
+  uploadDocument(tenderId: string, file: File) {
+    return this.http.post<{ name: string }>(`/api/tenders/${encodeURIComponent(tenderId)}/documents`, file, {
+      params: { name: file.name },
+      headers: { 'Content-Type': file.type || 'application/octet-stream' },
+      reportProgress: true,
+      observe: 'events',
+    });
+  }
+
   /** Takes the decision back (cancels an acceptance, recovers a discarded tender). */
   clear(id: string) {
     return this.http.delete<void>(`/api/tenders/${encodeURIComponent(id)}/decision`).pipe(tap(() => this.setDecision(id, undefined)));

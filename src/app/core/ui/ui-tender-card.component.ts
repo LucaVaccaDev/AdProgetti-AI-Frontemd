@@ -47,6 +47,7 @@ import { UiPillComponent } from './ui-pill.component';
       <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
+        <button type="button" class="mini upload" (click)="uploadDocument.emit(tender().id)" [attr.aria-label]="'Carica un documento per la gara ' + tender().title">Carica</button>
         @if (files().length) {
           <ul class="files">
             @for (file of files(); track file.id) {
@@ -81,6 +82,7 @@ import { UiPillComponent } from './ui-pill.component';
     .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
     .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
+    .upload { margin-top: 6px; }
     .files { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: 6px; }
     .files li { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
     .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
@@ -98,6 +100,8 @@ export class UiTenderCardComponent {
   readonly restore = output<string>();
   /** Opens a kept document of the tender (the page shows it in a window). */
   readonly viewDocument = output<TenderDocumentRequest>();
+  /** The user wants to add a document by hand (the page asks for the file and sends it). */
+  readonly uploadDocument = output<string>();
   /** Saves a kept document of the tender. */
   readonly downloadDocument = output<TenderDocumentRequest>();
 

@@ -174,6 +174,89 @@ describe('GarePage — opening a kept document (D-31)', () => {
   });
 });
 
+describe('GarePage — uploading a document by hand (D-31)', () => {
+  function withTender(state: 'TO_UPLOAD' | 'TOO_LARGE' = 'TO_UPLOAD') {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    TestBed.inject(TendersStore).available.set(true);
+    TestBed.inject(TendersStore).tenders.set([t('EC-1', { documents: { state, files: [], analysis: null } })]);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return { fixture, el, http: TestBed.inject(HttpTestingController) };
+  }
+
+  /** Clicks Carica and plays the user choosing `file` in the browser's picker. */
+  function choose(fixture: { detectChanges(): void }, el: HTMLElement, file: File | null) {
+    const picker = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      expect(this.type).toBe('file');
+      expect(this.accept).toContain('.pdf');
+      Object.defineProperty(this, 'files', { value: file ? [file] : [] });
+      this.dispatchEvent(new Event('change'));
+    });
+    el.querySelector<HTMLButtonElement>('button.upload')!.click();
+    fixture.detectChanges();
+    return picker;
+  }
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('sends the file as the body with its name, shows the progress and says the requirements are being read', () => {
+    vi.useFakeTimers();
+    const { fixture, el, http } = withTender();
+    const file = new File(['%PDF-1.7 corpo'], 'Disciplinare.pdf', { type: 'application/pdf' });
+    choose(fixture, el, file);
+
+    const req = http.expectOne((r) => r.url === '/api/tenders/EC-1/documents' && r.method === 'POST');
+    expect(req.request.params.get('name')).toBe('Disciplinare.pdf');
+    expect(req.request.body).toBe(file);
+    expect(req.request.headers.get('Content-Type')).toBe('application/pdf');
+    req.event({ type: 1, loaded: 50, total: 100 } as never); // HttpEventType.UploadProgress
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Caricamento di Disciplinare.pdf: 50%');
+    req.flush({ name: 'Disciplinare.pdf' }, { status: 201, statusText: 'Created' });
+    fixture.detectChanges();
+    expect(el.textContent).toContain('Documento caricato: Disciplinare.pdf');
+    expect(el.textContent).not.toContain('Caricamento di');
+    vi.useRealTimers();
+  });
+
+  it.each<[number, string]>([
+    [415, 'non è un PDF'],
+    [409, 'già presente'],
+    [404, 'non è più disponibile'],
+    [413, '100 MB'],
+    [503, 'Studio non collegato'],
+    [504, 'non ha risposto in tempo'],
+    [403, 'permesso'],
+    [500, 'Impossibile caricare'],
+  ])('says in words what went wrong (%s)', (status, words) => {
+    const { fixture, el, http } = withTender();
+    choose(fixture, el, new File(['%PDF-1.7'], 'a.pdf'));
+    http.expectOne((r) => r.method === 'POST').flush('', { status, statusText: 'x' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain(words);
+    expect(el.textContent).not.toContain('Caricamento di');
+  });
+
+  it('refuses an empty file and a file above 100 MB without calling the Hub', () => {
+    const { fixture, el, http } = withTender();
+    choose(fixture, el, new File([], 'vuoto.pdf'));
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('vuoto');
+    const big = new File(['x'], 'grande.pdf');
+    Object.defineProperty(big, 'size', { value: 101 * 1024 * 1024 });
+    choose(fixture, el, big);
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('100 MB');
+    http.expectNone((r) => r.method === 'POST');
+  });
+
+  it('does nothing when the picker is closed without a choice', () => {
+    const { fixture, el, http } = withTender();
+    choose(fixture, el, null);
+    http.expectNone((r) => r.method === 'POST');
+    expect(el.querySelector('[role=alert]')).toBeNull();
+  });
+});
+
 describe('development-only routes', () => {
   it('the sample page /design is routed only in development', () => {
     expect(devRoutes(true).map((r) => r.path)).toEqual(['design', 'design/gara']);

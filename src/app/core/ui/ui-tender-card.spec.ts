@@ -117,4 +117,17 @@ describe('UiTenderCardComponent', () => {
     const { el } = render({ documents: { state, files: [], analysis: null } });
     expect(el.querySelector('.files')).toBeNull();
   });
+
+  it.each(['AVAILABLE', 'TOO_LARGE', 'TO_UPLOAD'] as const)('offers Carica when the documents are %s and says which tender', (state) => {
+    const { f, el } = render({ documents: { state, files: [], analysis: null } });
+    const asked: string[] = [];
+    f.componentInstance.uploadDocument.subscribe((id) => asked.push(id));
+    el.querySelector<HTMLButtonElement>('button.upload')!.click();
+    expect(asked).toEqual(['t1']);
+  });
+
+  it('has no Carica button when the Edge sent no information about documents', () => {
+    const { el } = render({});
+    expect(el.querySelector('button.upload')).toBeNull();
+  });
 });

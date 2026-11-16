@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { HttpEventType } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SystemService } from '../../core/system/system.service';
@@ -42,6 +43,22 @@ function documentFailure(e: unknown): string {
   if (status === 413) return 'Il documento supera i 100 MB e non può essere aperto da qui.';
   if (status === 403) return 'Non hai il permesso di aprire i documenti delle gare, oppure la funzione è disattivata.';
   return 'Impossibile aprire il documento: riprova tra poco.';
+}
+
+const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+
+/** Why a document could not be sent, in words. */
+function uploadFailure(e: unknown): string {
+  const status = (e as { status?: number } | null)?.status;
+  if (status === 415) return 'Il file non è un PDF (o un PDF firmato .p7m): scegli il disciplinare in PDF.';
+  if (status === 409) return 'Questo documento è già presente per la gara.';
+  if (status === 404) return 'La gara non è più disponibile: aggiorna l’elenco.';
+  if (status === 413) return 'Il documento supera i 100 MB.';
+  if (status === 503) return 'Studio non collegato: il documento si può caricare quando il Mac dello studio è raggiungibile.';
+  if (status === 504) return 'Lo studio non ha risposto in tempo: riprova tra poco.';
+  if (status === 403) return 'Non hai il permesso di caricare documenti, oppure la funzione è disattivata.';
+  if (status === 400 || status === 411) return 'Il file non è arrivato per intero: riprova.';
+  return 'Impossibile caricare il documento: riprova tra poco.';
 }
 
 /** Links come from outside (publishing portals): only plain https, no credentials in the address. */
@@ -108,6 +125,12 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         @if (documentBusy()) {
           <p class="empty" role="status">Apertura del documento in corso…</p>
         }
+        @if (upload(); as u) {
+          <p class="empty" role="status">Caricamento di {{ u.name }}: {{ u.percent }}%</p>
+        }
+        @if (uploadDone()) {
+          <p class="empty" role="status">{{ uploadDone() }}</p>
+        }
         @if (documentError()) {
           <p class="empty" role="alert">{{ documentError() }}</p>
         }
@@ -117,7 +140,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" />
+              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" (uploadDocument)="chooseFile($event)" />
             }
           </div>
           @if (remaining() > 0) {
@@ -296,6 +319,47 @@ export class GarePage implements OnInit {
         this.documentBusy.set(false);
         popup.close();
         this.documentError.set(documentFailure(e));
+      },
+    });
+  }
+
+  protected readonly upload = signal<{ name: string; percent: number } | null>(null);
+  protected readonly uploadDone = signal<string | null>(null);
+
+  /** Asks which file to send (the browser's own picker); the content is checked again by the Hub and by the studio. */
+  protected chooseFile(tenderId: string): void {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.pdf,.p7m,application/pdf';
+    input.addEventListener('change', () => {
+      const file = input.files?.[0];
+      if (file) this.sendFile(tenderId, file);
+    });
+    input.click();
+  }
+
+  private sendFile(tenderId: string, file: File): void {
+    this.documentError.set(null);
+    this.uploadDone.set(null);
+    if (file.size < 1 || file.size > MAX_UPLOAD_BYTES) {
+      this.documentError.set(file.size < 1 ? 'Il file è vuoto.' : 'Il documento supera i 100 MB.');
+      return;
+    }
+    this.upload.set({ name: file.name, percent: 0 });
+    this.service.uploadDocument(tenderId, file).subscribe({
+      next: (event) => {
+        if (event.type === HttpEventType.UploadProgress && event.total) {
+          this.upload.set({ name: file.name, percent: Math.min(99, Math.round((100 * event.loaded) / event.total)) });
+        } else if (event.type === HttpEventType.Response) {
+          this.upload.set(null);
+          this.uploadDone.set(`Documento caricato: ${file.name}. La lettura dei requisiti è in corso.`);
+          // The studio updates the list when it has kept the file, and again when the requirements are read.
+          for (const delay of [3000, 20000, 90000]) setTimeout(() => this.service.load().subscribe(), delay);
+        }
+      },
+      error: (e: unknown) => {
+        this.upload.set(null);
+        this.documentError.set(uploadFailure(e));
       },
     });
   }
