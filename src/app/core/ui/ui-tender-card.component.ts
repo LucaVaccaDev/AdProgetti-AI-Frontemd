@@ -81,10 +81,10 @@ import { UiPillComponent } from './ui-pill.component';
     .status { position: absolute; top: var(--s2); right: var(--s2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
     .decide { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
     .mini { height: 28px; padding: 0 var(--s2); min-width: 84px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
-    .mini.yes, .mini.no { border-color: transparent; color: #fff; }
-    /* darker than --ok / --ko: white text on those tints would not reach a readable contrast */
-    .mini.yes { background: #1e8e3e; }
-    .mini.no { background: #d70015; }
+    .mini.yes, .mini.no { border-color: transparent; }
+    /* soft tints with dark text of the same hue: readable (above 4.5:1) without the loud solid colours */
+    .mini.yes { background: #dcf3e2; color: #17612b; }
+    .mini.no { background: #fbe0de; color: #a3201a; }
     .body { flex: 1; display: flex; flex-direction: column; padding: var(--s2) var(--s3) var(--s3); }
     h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin-top: var(--s1); }
