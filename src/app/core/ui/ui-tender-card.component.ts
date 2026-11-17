@@ -27,7 +27,7 @@ import { UiPillComponent } from './ui-pill.component';
             }
             @default {
               <button type="button" class="mini yes" (click)="accept.emit(tender().id)" [attr.aria-label]="'Accetta la gara ' + tender().title">Accetta</button>
-              <button type="button" class="mini" (click)="reject.emit(tender().id)" [attr.aria-label]="'Scarta la gara ' + tender().title">Scarta</button>
+              <button type="button" class="mini no" (click)="reject.emit(tender().id)" [attr.aria-label]="'Scarta la gara ' + tender().title">Scarta</button>
             }
           }
         </span>
@@ -35,8 +35,8 @@ import { UiPillComponent } from './ui-pill.component';
       <ui-feasibility-ring [percent]="f().percent" [reported]="!!f().reported" [rtpRequired]="!!f().rtpRequired" [blocking]="!!f().blocking" />
     </div>
     <div class="body">
-      <h3>{{ tender().title }}</h3>
-      <div class="row"><span class="entity">{{ tender().entity }}</span><b class="amount">{{ amount() }}</b></div>
+      <h3 [attr.title]="tender().title">{{ tender().title }}</h3>
+      <div class="row"><span class="entity" [attr.title]="tender().entity">{{ tender().entity }}</span><b class="amount">{{ amount() }}</b></div>
       <div class="row">
         <span class="due"><app-icon name="clock" [size]="14" />Scade {{ due() }}@if (tender().workIds.length) { · {{ tender().workIds.join(' · ') }} }</span>
         <span class="actions">
@@ -44,19 +44,18 @@ import { UiPillComponent } from './ui-pill.component';
           <button type="button" class="round save" [attr.aria-label]="'Salva la gara ' + tender().title" (click)="save.emit(tender().id)"><app-icon name="bookmark" [size]="16" /></button>
         </span>
       </div>
+      <p class="codes">
+        <span>CIG @if (tender().cig) { <strong>{{ tender().cig }}</strong> } @else { <em>assente</em> }</span>
+        <span>CUP @if (tender().cup) { <strong>{{ tender().cup }}</strong> } @else { <em>assente</em> }</span>
+      </p>
+      <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
+      <div class="extra">
       @if (tender().feasibilityProvisional) {
         <p class="docs">Calcolo provvisorio: dipende dal fatturato non ancora confermato.</p>
       }
       @if (detailAllowed() && (f().percent !== null || f().rtpRequired)) {
         <button type="button" class="mini detail" (click)="showCompatibility.emit(tender().id)" [attr.aria-label]="'Dettaglio della fattibilità della gara ' + tender().title">Dettaglio fattibilità</button>
       }
-      @if (tender().cig || tender().cup) {
-        <p class="codes">
-          @if (tender().cig) { <span>CIG <strong>{{ tender().cig }}</strong></span> }
-          @if (tender().cup) { <span>CUP <strong>{{ tender().cup }}</strong></span> }
-        </p>
-      }
-      <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
         <button type="button" class="mini upload" (click)="uploadDocument.emit(tender().id)" [attr.aria-label]="'Carica un documento per la gara ' + tender().title">Carica</button>
@@ -72,20 +71,25 @@ import { UiPillComponent } from './ui-pill.component';
           </ul>
         }
       }
+      </div>
     </div>
   `,
   styles: `
-    :host { display: block; min-width: 0; overflow: hidden; border-radius: var(--radius-card); background: var(--bg-card); box-shadow: var(--shadow-card); }
-    .top { position: relative; display: grid; place-items: center; height: 176px; }
+    :host { display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden; border-radius: var(--radius-card); background: var(--bg-card); box-shadow: var(--shadow-card); }
+    .top { position: relative; display: grid; place-items: end center; flex: none; height: 176px; padding-bottom: var(--s2); box-sizing: border-box; }
     .type { position: absolute; top: var(--s2); left: var(--s2); }
     .status { position: absolute; top: var(--s2); right: var(--s2); display: flex; flex-direction: column; align-items: flex-end; gap: var(--s1); }
     .decide { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
-    .mini { height: 28px; padding: 0 var(--s2); border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
-    .mini.yes { background: var(--blue); border-color: var(--blue); color: var(--blue-on); }
-    .body { padding: var(--s2) var(--s3) var(--s3); }
-    h3 { font-size: 14px; font-weight: 600; line-height: 1.4; }
+    .mini { height: 28px; padding: 0 var(--s2); min-width: 84px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); font-size: 12px; font-weight: 600; cursor: pointer; }
+    .mini.yes, .mini.no { border-color: transparent; color: #fff; }
+    /* darker than --ok / --ko: white text on those tints would not reach a readable contrast */
+    .mini.yes { background: #1e8e3e; }
+    .mini.no { background: #d70015; }
+    .body { flex: 1; display: flex; flex-direction: column; padding: var(--s2) var(--s3) var(--s3); }
+    h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin-top: var(--s1); }
-    .entity, .due { font-size: 13px; color: var(--muted); min-width: 0; }
+    .entity, .due { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .extra { height: 128px; margin-top: 6px; overflow-y: auto; }
     .due { display: inline-flex; align-items: center; gap: 6px; }
     .amount { font-size: 13px; font-weight: 600; white-space: nowrap; }
     .actions { display: flex; gap: var(--s1); flex: none; }
@@ -96,7 +100,8 @@ import { UiPillComponent } from './ui-pill.component';
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
     .upload { margin-top: 6px; }
     .detail { margin-top: 6px; }
-    .codes { display: flex; flex-wrap: wrap; gap: 4px var(--s2); margin: 6px 0 0; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+    .codes { display: flex; gap: var(--s2); margin: 6px 0 0; height: 18px; overflow: hidden; white-space: nowrap; font-size: 12px; color: var(--muted); }
+    .codes em { font-style: normal; }
     .codes strong { color: var(--text); font-weight: 600; user-select: all; }
     .files { list-style: none; margin: var(--s1) 0 0; padding: 0; display: grid; gap: 6px; }
     .files li { display: flex; align-items: center; gap: var(--s1); min-width: 0; }

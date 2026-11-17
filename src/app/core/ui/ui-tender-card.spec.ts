@@ -160,13 +160,14 @@ describe('UiTenderCardComponent', () => {
     expect(detail(true, { feasibility: { percent: null, rtpRequired: true } }).button).not.toBeNull();
   });
 
-  it('shows CIG and CUP above the historical probability, only when known', () => {
+  it('shows CIG and CUP above the historical probability, and says "assente" when one is missing', () => {
     const { el } = render({ cig: 'B3A1C2D4E5', cup: 'J81B21000340001' });
     const codes = el.querySelector('.codes')!;
     expect(codes.textContent).toContain('CIG B3A1C2D4E5');
     expect(codes.textContent).toContain('CUP J81B21000340001');
     expect(codes.compareDocumentPosition(el.querySelector('.prob')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(render({}).el.querySelector('.codes')).toBeNull();
-    expect(render({ cig: 'B3A1C2D4E5' }).el.querySelector('.codes')!.textContent).not.toContain('CUP');
+    expect(render({}).el.querySelector('.codes')!.textContent).toContain('CIG assente');
+    expect(render({}).el.querySelector('.codes')!.textContent).toContain('CUP assente');
+    expect(render({ cig: 'B3A1C2D4E5' }).el.querySelector('.codes')!.textContent).toContain('CUP assente');
   });
 });
