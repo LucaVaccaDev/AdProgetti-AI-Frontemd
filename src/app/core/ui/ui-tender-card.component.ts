@@ -58,7 +58,7 @@ import { UiPillComponent } from './ui-pill.component';
       }
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
-        <button type="button" class="mini upload" (click)="uploadDocument.emit(tender().id)" [attr.aria-label]="'Carica un documento per la gara ' + tender().title">Carica</button>
+        <button type="button" class="mini upload" (click)="uploadDocument.emit(tender().id)" [attr.aria-label]="'Carica un documento per la gara ' + tender().title">Carica disciplinare</button>
         @if (files().length) {
           <ul class="files">
             @for (file of files(); track file.id) {
@@ -98,7 +98,7 @@ import { UiPillComponent } from './ui-pill.component';
     .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
     .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
-    .upload { margin-top: 6px; }
+    .upload { display: block; margin: 8px auto 0; background: var(--blue); border-color: var(--blue); color: var(--blue-on); }
     .detail { margin-top: 6px; }
     .codes { display: flex; gap: var(--s2); margin: 6px 0 0; height: 18px; overflow: hidden; white-space: nowrap; font-size: 12px; color: var(--muted); }
     .codes em { font-style: normal; }
