@@ -89,6 +89,7 @@ import { UiPillComponent } from './ui-pill.component';
     h3 { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.4; height: 2.8em; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .row { display: flex; align-items: center; justify-content: space-between; gap: var(--s1); margin-top: var(--s1); }
     .entity, .due { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .entity { white-space: normal; line-height: 1.3; height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .extra { height: 128px; margin-top: 6px; overflow-y: auto; }
     .due { display: inline-flex; align-items: center; gap: 6px; }
     .amount { font-size: 13px; font-weight: 600; white-space: nowrap; }
