@@ -51,8 +51,8 @@ describe('GarePage', () => {
   it('the new-tender and filter buttons are disabled until the module exists', () => {
     const { el } = setup();
     const labels = [...el.querySelectorAll<HTMLButtonElement>('.bar-actions button')];
-    expect(labels.map((b) => b.disabled)).toEqual([true, true]);
-    expect(labels.map((b) => b.textContent?.trim())).toEqual(['Filtri', 'Inserisci gara']);
+    expect(labels.map((b) => b.disabled)).toEqual([true, true, false]); // the search works
+    expect(labels.map((b) => b.textContent?.trim())).toEqual(['Filtri', 'Inserisci gara', 'Cerca']);
   });
 
   it('with tender data shows cards, counts per filter, and filters the grid', () => {
@@ -94,6 +94,64 @@ describe('GarePage — range of amounts (D-37)', () => {
     (el.querySelectorAll('[role=tab]')[7] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
+  });
+});
+
+describe('GarePage — search', () => {
+  function setupSearch() {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set([
+      t('TED-1', { title: 'Servizi di ingegneria per la scuola di Ancona', entity: 'Comune di Ancona', cig: 'B1234567AA' }),
+      t('EC-2', { title: 'Direzione lavori del ponte', entity: 'Provincia di Lecce', cup: 'J11B22000010001' }),
+      t('IF-3', { title: 'Collaudo statico della scuola', entity: 'Comune di Bari' }),
+    ]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    const open = () => {
+      [...el.querySelectorAll<HTMLButtonElement>('.bar-actions button')].find((b) => b.textContent?.includes('Cerca'))!.click();
+      fixture.detectChanges();
+    };
+    const type = (value: string) => {
+      const input = el.querySelector<HTMLInputElement>('input[type=search]')!;
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+      fixture.detectChanges();
+    };
+    return { el, fixture, open, type };
+  }
+
+  it('has no field until the button is pressed, then filters by every word typed', () => {
+    const { el, open, type } = setupSearch();
+    expect(el.querySelector('input[type=search]')).toBeNull();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(3);
+    open();
+    type('scuola');
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
+    type('scuola bari');
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
+    expect(el.querySelector('.search .count')?.textContent?.trim()).toBe('1 gara');
+  });
+
+  it('finds by CIG, CUP and number, and ignores case and accents', () => {
+    const { el, open, type } = setupSearch();
+    open();
+    for (const [text, expected] of [['b1234567aa', 1], ['j11b22000010001', 1], ['if-3', 1], ['ÀNCÒNA', 1], ['lecce', 1], ['nessuna corrispondenza', 0]] as const) {
+      type(text);
+      expect(el.querySelectorAll('ui-tender-card').length, text).toBe(expected);
+    }
+  });
+
+  it('closing the search clears it, so nothing stays hidden without a sign', () => {
+    const { el, open, type } = setupSearch();
+    open();
+    type('lecce');
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
+    open(); // pressed again: closes
+    expect(el.querySelector('input[type=search]')).toBeNull();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(3);
   });
 });
 

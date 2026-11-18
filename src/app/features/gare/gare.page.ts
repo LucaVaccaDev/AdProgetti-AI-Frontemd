@@ -36,6 +36,16 @@ function decisionFailure(e: unknown): string {
 
 type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded' | 'excluded' | 'interest';
 
+/** Lower case without accents, so "Ancona" and "ancónà" are the same word. */
+const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/** Every typed word must appear in the title, the entity, the CIG, the CUP, the number or the categories. */
+function matchesAll(t: Tender, words: readonly string[]): boolean {
+  if (!words.length) return true;
+  const text = fold([t.title, t.entity, t.cig, t.cup, t.id, ...t.workIds].filter(Boolean).join(' '));
+  return words.every((w) => text.includes(w));
+}
+
 const isDiscarded = (t: Tender): boolean => t.category === 'DISCARDED' || t.decision?.value === 'REJECTED';
 
 /** Outside the studio's range of amounts (D-37): hidden from every tab but its own, never searched or read by the Edge. */
@@ -85,8 +95,18 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
             }
             <button uiButton variant="secondary" type="button" disabled><app-icon name="filter" />Filtri</button>
             <button uiButton variant="primary" type="button" disabled title="Disponibile con il modulo Gare"><app-icon name="plus" />Inserisci gara</button>
+            <button uiButton variant="secondary" type="button" [attr.aria-pressed]="searching()" (click)="toggleSearch()"><app-icon name="search" />Cerca</button>
           </span>
         </div>
+
+        @if (searching()) {
+          <form class="search" role="search" (submit)="$event.preventDefault()">
+            <input #q type="search" [value]="query()" (input)="query.set(q.value)" placeholder="Cerca per titolo, ente, CIG, CUP o numero" aria-label="Cerca tra le gare" autocomplete="off" />
+            @if (query()) {
+              <span class="count" role="status">{{ matching().length }} {{ matching().length === 1 ? 'gara' : 'gare' }}</span>
+            }
+          </form>
+        }
 
         @if (compatBusy()) {
           <p class="empty" role="status">Confronto con i requisiti dello studio in corso…</p>
@@ -207,6 +227,9 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
     .main, .side { display: flex; flex-direction: column; gap: var(--s2); min-width: 0; }
     .bar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s2); }
     .bar-actions { display: flex; gap: var(--s1); align-items: center; flex-wrap: wrap; }
+    .search { display: flex; align-items: center; gap: var(--s2); }
+    .search input { flex: 1; min-width: 0; height: 40px; border-radius: var(--radius-ctl); border: 1px solid var(--line); background: var(--surface, #fff); padding: 0 var(--s2); font-size: 14px; color: var(--text); }
+    .search .count { font-size: 13px; color: var(--muted); white-space: nowrap; }
     .sort { display: flex; align-items: center; gap: var(--s1); font-size: 12px; color: var(--muted); }
     .sort select { height: 40px; border-radius: var(--radius-ctl); border: 1px solid var(--line); background: var(--surface, #fff); padding: 0 var(--s1); font-size: 14px; color: var(--text); }
     .compat { padding: var(--s2); overflow-x: auto; }
@@ -397,9 +420,19 @@ export class GarePage implements OnInit {
   /** How many cards are drawn: a long list is shown in groups, each card is heavy to draw. */
   private readonly visible = signal(PAGE_SIZE);
 
-  private readonly matching = computed(() => {
+  protected readonly searching = signal(false);
+  protected readonly query = signal('');
+
+  protected toggleSearch(): void {
+    this.searching.update((v) => !v);
+    // Closing the search also clears it: an invisible filter would hide tenders with no sign of why.
+    if (!this.searching()) this.query.set('');
+  }
+
+  protected readonly matching = computed(() => {
     const f = FILTERS[this.filter() as FilterId] ?? FILTERS.all;
-    const list = this.list().filter(f.match);
+    const words = fold(this.query()).split(' ').filter(Boolean);
+    const list = this.list().filter(f.match).filter((t) => matchesAll(t, words));
     return this.sort() === 'recent'
       ? [...list].sort((a, b) => (b.publishedOn ?? '').localeCompare(a.publishedOn ?? '') || a.id.localeCompare(b.id))
       : list; // the Hub already sends them by deadline
@@ -414,6 +447,7 @@ export class GarePage implements OnInit {
   private readonly resetPaging = effect(() => {
     this.filter();
     this.sort();
+    this.query();
     untracked(() => this.visible.set(PAGE_SIZE));
   });
 
