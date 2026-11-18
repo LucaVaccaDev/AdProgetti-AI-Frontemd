@@ -43,7 +43,7 @@ describe('GarePage', () => {
     expect(TestBed.inject(PageContext).subtitle()).toBe('Nessun dato disponibile');
     expect(el.querySelector('ui-tender-card')).toBeNull();
     expect(el.textContent).toContain('Nessuna gara da mostrare');
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Appalti integrati', 'Scartate']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Appalti integrati', 'Scartate', 'Escluse per importo']);
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['—', '—', '—', '—', '—']);
     expect(el.textContent).toContain('Nessuna ricerca disponibile');
   });
@@ -65,7 +65,7 @@ describe('GarePage', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('ui-tender-card').length).toBe(3); // the discarded one is not in "Tutte"
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Appalti integrati · 1', 'Scartate · 1']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Appalti integrati · 1', 'Scartate · 1', 'Escluse per importo · 0']);
     (el.querySelectorAll('[role=tab]')[4] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
@@ -73,6 +73,27 @@ describe('GarePage', () => {
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['14', '6', '3', '5', '1']);
     expect(el.textContent).toContain('Analizzate 2340 pubblicazioni');
     expect(el.textContent).toContain('1 gara richiede documenti da caricare a mano');
+  });
+});
+
+describe('GarePage — range of amounts (D-37)', () => {
+  it('keeps the tenders outside the range out of every tab but their own, which says how many they are', () => {
+    const { fixture, el, store } = setup();
+    store.available.set(true);
+    store.tenders.set([
+      t('1', { amountBand: 'IN_FASCIA' }),
+      t('2', { amountBand: 'DA_VERIFICARE', amount: null }),
+      t('3', { amountBand: 'ESCLUSA', amount: 5_000_000 }),
+      t('4', { amountBand: 'ESCLUSA', amount: 10_000, category: 'TO_VERIFY' }),
+    ]);
+    store.summary.set({ foundToday: 0, inAnalysis: null, inPreparation: null, submitted: null, clarification: null, night: null });
+    fixture.detectChanges();
+    const tabs = () => [...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim());
+    expect(tabs()).toEqual(['Tutte · 2', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 0', 'Appalti integrati · 0', 'Scartate · 0', 'Escluse per importo · 2']);
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(2); // the one without an amount is never hidden
+    (el.querySelectorAll('[role=tab]')[6] as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
   });
 });
 

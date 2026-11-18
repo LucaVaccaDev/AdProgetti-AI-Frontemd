@@ -71,17 +71,21 @@ function isSafeLink(url: string): boolean {
   }
 }
 
-type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded';
+type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded' | 'excluded';
 
 const isDiscarded = (t: Tender): boolean => t.category === 'DISCARDED' || t.decision?.value === 'REJECTED';
 
+/** Outside the studio's range of amounts (D-37): hidden from every tab but its own, never searched or read by the Edge. */
+const isExcluded = (t: Tender): boolean => t.amountBand === 'ESCLUSA';
+
 const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }> = {
-  all: { label: 'Tutte', match: (t) => !isDiscarded(t) },
-  compatible: { label: 'Compatibili', match: (t) => t.category === 'COMPATIBLE' && !isDiscarded(t) },
+  all: { label: 'Tutte', match: (t) => !isDiscarded(t) && !isExcluded(t) },
+  compatible: { label: 'Compatibili', match: (t) => t.category === 'COMPATIBLE' && !isDiscarded(t) && !isExcluded(t) },
   accepted: { label: 'Accettate', match: (t) => t.decision?.value === 'ACCEPTED' },
-  verify: { label: 'Da verificare', match: (t) => t.category === 'TO_VERIFY' && !t.decision },
-  integrated: { label: 'Appalti integrati', match: (t) => t.integrated && !isDiscarded(t) },
+  verify: { label: 'Da verificare', match: (t) => t.category === 'TO_VERIFY' && !t.decision && !isExcluded(t) },
+  integrated: { label: 'Appalti integrati', match: (t) => t.integrated && !isDiscarded(t) && !isExcluded(t) },
   discarded: { label: 'Scartate', match: isDiscarded },
+  excluded: { label: 'Escluse per importo', match: (t) => isExcluded(t) && !isDiscarded(t) },
 };
 
 /**

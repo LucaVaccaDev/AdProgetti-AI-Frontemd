@@ -35,6 +35,8 @@ export interface Tender {
   cig?: string;
   cup?: string;
   historicalProbability: HistoricalProbability | null;
+  /** Where the tender stands against the studio's range of amounts (D-37): IN_FASCIA, ESCLUSA or DA_VERIFICARE. */
+  amountBand?: string;
   /** Public notice page (TED, or the publishing portal). When present the card opens it instead of the internal sheet. */
   url?: string;
   /** Where the tender was found: TED or EUROPACONCORSI. */
