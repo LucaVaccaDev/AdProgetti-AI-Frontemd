@@ -11,7 +11,7 @@ import { Compatibility, IconComponent, Tender, TenderDocumentRequest, reasonLabe
 
 const PAGE_SIZE = 24;
 
-const SOURCE_LABELS: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi' };
+const SOURCE_LABELS: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
 
 /** Why a source failed, in words (codes come from the Edge and carry no details). */
 const SOURCE_ERRORS: Readonly<Record<string, string>> = {

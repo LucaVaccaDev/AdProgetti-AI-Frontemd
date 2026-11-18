@@ -58,7 +58,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
   const deadline = d.deadline ? new Date(d.deadline) : null;
   const days = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / DAY_MS) : null;
   // TED sends a code (mapped here); Europaconcorsi already sends a readable label.
-  const procedure = (d.procedure && PROCEDURES[d.procedure]) || (d.source === 'EUROPACONCORSI' && d.procedure) || 'Procedura UE';
+  const procedure = (d.procedure && PROCEDURES[d.procedure]) || ((d.source === 'EUROPACONCORSI' || d.source === 'INFORDAT') && d.procedure) || 'Procedura UE';
   return {
     id: d.id,
     typeLabel: days !== null && days <= TIGHT_DAYS ? `Tempo stretto · ${Math.max(days, 0)} gg` : procedure,
