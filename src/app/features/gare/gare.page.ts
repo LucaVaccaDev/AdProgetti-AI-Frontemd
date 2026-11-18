@@ -7,7 +7,7 @@ import { TenderFiles } from '../../core/tenders/tender-files';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
-import { Compatibility, IconComponent, Tender, TenderDocumentRequest, reasonLabel, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
+import { Compatibility, IconComponent, isInterestCall, Tender, TenderDocumentRequest, reasonLabel, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
 
 const PAGE_SIZE = 24;
 
@@ -34,7 +34,7 @@ function decisionFailure(e: unknown): string {
   return 'Impossibile salvare la decisione: riprova tra poco.';
 }
 
-type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded' | 'excluded';
+type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded' | 'excluded' | 'interest';
 
 const isDiscarded = (t: Tender): boolean => t.category === 'DISCARDED' || t.decision?.value === 'REJECTED';
 
@@ -47,6 +47,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
   accepted: { label: 'Accettate', match: (t) => t.decision?.value === 'ACCEPTED' },
   verify: { label: 'Da verificare', match: (t) => t.category === 'TO_VERIFY' && !t.decision && !isExcluded(t) },
   integrated: { label: 'Appalti integrati', match: (t) => t.integrated && !isDiscarded(t) && !isExcluded(t) },
+  interest: { label: 'Manifestazioni d’interesse', match: (t) => isInterestCall(t) && !isDiscarded(t) && !isExcluded(t) },
   discarded: { label: 'Scartate', match: isDiscarded },
   excluded: { label: 'Escluse per importo', match: (t) => isExcluded(t) && !isDiscarded(t) },
 };

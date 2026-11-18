@@ -21,6 +21,7 @@ interface TenderDto {
   lots: number;
   url: string | null;
   amountBand?: string | null;
+  noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA' | null;
   decision?: TenderDecision;
   docState?: 'DISPONIBILE' | 'TROPPO_GRANDE' | 'DA_CARICARE';
   docs?: { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
@@ -79,6 +80,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     ...(d.cup ? { cup: d.cup } : {}),
     ...(d.url ? { url: d.url } : {}),
     ...(d.amountBand ? { amountBand: d.amountBand } : {}),
+    ...(d.noticeKind ? { noticeKind: d.noticeKind } : {}),
     publishedOn: d.published,
     source: d.source,
     ...(d.decision ? { decision: d.decision } : {}),

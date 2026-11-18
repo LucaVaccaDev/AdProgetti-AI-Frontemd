@@ -21,6 +21,11 @@ describe('toTender', () => {
     expect(t.historicalProbability).toBeNull();
   });
 
+  it('carries the kind of notice from the Edge and nothing when it says nothing', () => {
+    expect(toTender(dto({ noticeKind: 'MANIFESTAZIONE_INTERESSE' }), now).noticeKind).toBe('MANIFESTAZIONE_INTERESSE');
+    expect(toTender(dto(), now).noticeKind).toBeUndefined();
+  });
+
   it('takes the percentage, the partner flag and the provisional mark from the Edge, nothing else', () => {
     const t = toTender(dto({ feasibility: { percent: 67, rtp: true, provisional: true, rtpRequirement: 'E.20' } }), now);
     expect(t.feasibility).toEqual({ percent: 67, rtpRequired: true });

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FEASIBILITY_TINT, feasibilityState } from './feasibility';
 import { IconComponent } from './icon.component';
 import { formatAmount, formatDayMonth } from './it-format';
-import { PROBABILITY_LABELS, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
+import { isInterestCall, PROBABILITY_LABELS, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
 import { UiFeasibilityRingComponent } from './ui-feasibility-ring.component';
 import { UiPillComponent } from './ui-pill.component';
 
@@ -32,7 +32,11 @@ import { UiPillComponent } from './ui-pill.component';
           }
         </span>
       </div>
-      <ui-feasibility-ring [percent]="f().percent" [reported]="!!f().reported" [rtpRequired]="!!f().rtpRequired" [blocking]="!!f().blocking" />
+      @if (interest()) {
+        <span class="nocalc">Nessun calcolo</span>
+      } @else {
+        <ui-feasibility-ring [percent]="f().percent" [reported]="!!f().reported" [rtpRequired]="!!f().rtpRequired" [blocking]="!!f().blocking" />
+      }
     </div>
     <div class="body">
       <h3 [attr.title]="tender().title">{{ tender().title }}</h3>
@@ -48,12 +52,14 @@ import { UiPillComponent } from './ui-pill.component';
         <span>CIG @if (tender().cig) { <strong>{{ tender().cig }}</strong> } @else { <em>assente</em> }</span>
         <span>CUP @if (tender().cup) { <strong>{{ tender().cup }}</strong> } @else { <em>assente</em> }</span>
       </p>
-      <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
+      @if (!interest()) {
+        <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
+      }
       <div class="extra">
-      @if (tender().feasibilityProvisional) {
+      @if (!interest() && tender().feasibilityProvisional) {
         <p class="docs">Calcolo provvisorio: dipende dal fatturato non ancora confermato.</p>
       }
-      @if (detailAllowed() && (f().percent !== null || f().rtpRequired)) {
+      @if (!interest() && detailAllowed() && (f().percent !== null || f().rtpRequired)) {
         <button type="button" class="mini detail" (click)="showCompatibility.emit(tender().id)" [attr.aria-label]="'Dettaglio della fattibilità della gara ' + tender().title">Dettaglio fattibilità</button>
       }
       @if (docLine(); as line) {
@@ -97,6 +103,7 @@ import { UiPillComponent } from './ui-pill.component';
     .round { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); cursor: pointer; }
     .round.save { border-color: transparent; background: var(--lilac-soft); }
     .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
+    .nocalc { font-size: 13px; font-weight: 600; color: var(--blue); }
     .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
     .upload { display: block; margin: 8px auto 0; background: var(--blue); border-color: var(--blue); color: var(--blue-on); }
@@ -130,13 +137,14 @@ export class UiTenderCardComponent {
   readonly downloadDocument = output<TenderDocumentRequest>();
 
   protected readonly f = computed(() => this.tender().feasibility);
+  protected readonly interest = computed(() => isInterestCall(this.tender()));
   readonly state = computed(() =>
     feasibilityState({ ...this.f(), threshold: this.threshold() }),
   );
   protected readonly tint = computed(() => FEASIBILITY_TINT[this.state()]);
   protected readonly label = computed(() => {
     const decision = this.tender().decision?.value;
-    return decision === 'ACCEPTED' ? 'Accettata' : decision === 'REJECTED' ? 'Scartata' : statusLabel(this.state(), this.tender().rtpRequirement);
+    return decision === 'ACCEPTED' ? 'Accettata' : decision === 'REJECTED' ? 'Scartata' : this.interest() ? 'Manifestazione d’interesse' : statusLabel(this.state(), this.tender().rtpRequirement);
   });
   protected readonly amount = computed(() => (this.tender().amount === null ? 'Importo non indicato' : formatAmount(this.tender().amount!)));
   protected readonly due = computed(() => formatDayMonth(this.tender().deadline));

@@ -170,4 +170,19 @@ describe('UiTenderCardComponent', () => {
     expect(render({}).el.querySelector('.codes')!.textContent).toContain('CUP assente');
     expect(render({ cig: 'B3A1C2D4E5' }).el.querySelector('.codes')!.textContent).toContain('CUP assente');
   });
+
+  it('a call for expressions of interest shows no ring, no probability and no detail button, only the plain label', () => {
+    const { el } = render({ noticeKind: 'MANIFESTAZIONE_INTERESSE', feasibility: { percent: null }, historicalProbability: 'ALTA', feasibilityProvisional: true });
+    expect(el.querySelector('ui-feasibility-ring')).toBeNull();
+    expect(el.textContent).toContain('Nessun calcolo');
+    expect(el.textContent).not.toContain('Probabilità storica');
+    expect(el.textContent).not.toContain('Calcolo provvisorio');
+    expect(el.querySelector('.status ui-pill')?.textContent?.trim()).toBe('Manifestazione d’interesse');
+  });
+
+  it('an ordinary tender still shows the ring and the probability', () => {
+    const { el } = render({ noticeKind: 'GARA' });
+    expect(el.querySelector('ui-feasibility-ring')).not.toBeNull();
+    expect(el.textContent).toContain('Probabilità storica');
+  });
 });

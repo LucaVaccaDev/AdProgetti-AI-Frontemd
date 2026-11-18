@@ -43,7 +43,7 @@ describe('GarePage', () => {
     expect(TestBed.inject(PageContext).subtitle()).toBe('Nessun dato disponibile');
     expect(el.querySelector('ui-tender-card')).toBeNull();
     expect(el.textContent).toContain('Nessuna gara da mostrare');
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Appalti integrati', 'Scartate', 'Escluse per importo']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Appalti integrati', 'Manifestazioni d’interesse', 'Scartate', 'Escluse per importo']);
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['—', '—', '—', '—', '—']);
     expect(el.textContent).toContain('Nessuna ricerca disponibile');
   });
@@ -65,7 +65,7 @@ describe('GarePage', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('ui-tender-card').length).toBe(3); // the discarded one is not in "Tutte"
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Appalti integrati · 1', 'Scartate · 1', 'Escluse per importo · 0']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Appalti integrati · 1', 'Manifestazioni d’interesse · 0', 'Scartate · 1', 'Escluse per importo · 0']);
     (el.querySelectorAll('[role=tab]')[4] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
@@ -89,11 +89,30 @@ describe('GarePage — range of amounts (D-37)', () => {
     store.summary.set({ foundToday: 0, inAnalysis: null, inPreparation: null, submitted: null, clarification: null, night: null });
     fixture.detectChanges();
     const tabs = () => [...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim());
-    expect(tabs()).toEqual(['Tutte · 2', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 0', 'Appalti integrati · 0', 'Scartate · 0', 'Escluse per importo · 2']);
+    expect(tabs()).toEqual(['Tutte · 2', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 0', 'Appalti integrati · 0', 'Manifestazioni d’interesse · 0', 'Scartate · 0', 'Escluse per importo · 2']);
     expect(el.querySelectorAll('ui-tender-card').length).toBe(2); // the one without an amount is never hidden
-    (el.querySelectorAll('[role=tab]')[6] as HTMLButtonElement).click();
+    (el.querySelectorAll('[role=tab]')[7] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
+  });
+});
+
+describe('GarePage — calls for expressions of interest (D-39)', () => {
+  it('keeps them in the main list without a ring and gives them a tab of their own', () => {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set([t('1', {}), t('2', { noticeKind: 'MANIFESTAZIONE_INTERESSE', feasibility: { percent: null } })]);
+    fixture.detectChanges();
+    const el: HTMLElement = fixture.nativeElement;
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
+    expect(el.querySelectorAll('ui-feasibility-ring').length).toBe(1);
+    const tab = [...el.querySelectorAll<HTMLButtonElement>('[role=tab]')].find((x) => x.textContent?.includes('Manifestazioni'))!;
+    expect(tab.textContent?.replace(/\s+/g, ' ').trim()).toBe('Manifestazioni d’interesse · 1');
+    tab.click();
+    fixture.detectChanges();
+    expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
   });
 });
 

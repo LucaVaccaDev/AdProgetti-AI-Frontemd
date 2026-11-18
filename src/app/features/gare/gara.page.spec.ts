@@ -53,6 +53,17 @@ describe('GaraPage', () => {
     expect(link?.rel).toContain('noopener');
   });
 
+  it('for a call for expressions of interest the sheet says there is no calculation and shows no probability', () => {
+    setup('ted-1');
+    TestBed.inject(TendersStore).tenders.set([{ ...LISTED, noticeKind: 'MANIFESTAZIONE_INTERESSE' }]);
+    const f = TestBed.createComponent(GaraPage);
+    f.detectChanges();
+    const text = (f.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('nessuna percentuale e nessuna probabilità');
+    expect(text).not.toContain('Probabilità storica');
+    expect(text).not.toContain('non ancora calcolata');
+  });
+
   it('never links an address that is not plain https', () => {
     setup('ted-1');
     TestBed.inject(TendersStore).tenders.set([{ ...LISTED, url: 'javascript:alert(1)' }]);

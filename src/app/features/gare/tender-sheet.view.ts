@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { PROBABILITY_LABELS, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { isInterestCall, PROBABILITY_LABELS, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -57,6 +57,9 @@ function safeLink(url: string | undefined): string | null {
       </ui-card>
 
       <ui-card title="Fattibilità">
+        @if (interest()) {
+          <p class="note">Manifestazione d’interesse: non ha requisiti da confrontare con lo studio, quindi nessuna percentuale e nessuna probabilità. Se il riconoscimento fosse sbagliato, controlla l’avviso originale.</p>
+        } @else {
         <dl>
           <div>
             <dt>Compatibilità con lo studio</dt>
@@ -69,6 +72,7 @@ function safeLink(url: string | undefined): string | null {
           <div><dt>Probabilità storica</dt><dd>{{ probability() }}</dd></div>
         </dl>
         <p class="note">Requisiti, criticità e punteggio stimato non sono ancora collegati ai dati di questa gara.</p>
+        }
       </ui-card>
 
       <ui-card title="Disciplinare e documenti">
@@ -113,6 +117,7 @@ export class TenderSheetComponent {
   readonly download = output<TenderDocumentRequest>();
   readonly upload = output<string>();
 
+  protected readonly interest = computed(() => isInterestCall(this.tender()));
   protected readonly amount = computed(() => (this.tender().amount === null ? 'non indicato' : formatAmount(this.tender().amount!, false)));
   protected readonly band = computed(() => BANDS[this.tender().amountBand ?? ''] ?? '');
   protected readonly source = computed(() => SOURCES[this.tender().source ?? ''] ?? '');

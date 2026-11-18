@@ -41,6 +41,8 @@ export interface Tender {
   url?: string;
   /** Where the tender was found: TED or EUROPACONCORSI. */
   source?: string;
+  /** MANIFESTAZIONE_INTERESSE for a call for expressions of interest: no requirements, so no percentage and no probability (D-39). */
+  noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA';
   /** Set when somebody at the studio accepted or discarded it. */
   decision?: TenderDecision;
   /** Local date `yyyy-mm-dd` of the publication. */
@@ -118,6 +120,9 @@ export interface TenderSummary {
   clarification: number | null;
   night: { publicationsAnalyzed: number; passedPrefilter: number; compatible: number; manualDocuments: number } | null;
 }
+
+/** A call for expressions of interest has nothing to compare with the studio: no feasibility and no probability are shown. */
+export const isInterestCall = (t: Pick<Tender, 'noticeKind'>): boolean => t.noticeKind === 'MANIFESTAZIONE_INTERESSE';
 
 export const PROBABILITY_LABELS: Record<HistoricalProbability, string> = {
   ALTA: 'Alta',
