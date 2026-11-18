@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { isInterestCall, PROBABILITY_LABELS, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { authoritySite, isInterestCall, PROBABILITY_LABELS, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -9,17 +9,6 @@ const BANDS: Readonly<Record<string, string>> = {
   ESCLUSA: 'Fuori dalla fascia di importi: non viene cercata né letta',
   DA_VERIFICARE: 'Importo da verificare nei documenti',
 };
-
-/** Links come from outside (publishing portals): only plain https, no credentials in the address. */
-function safeLink(url: string | undefined): string | null {
-  if (!url) return null;
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && !u.username && !u.password ? u.href : null;
-  } catch {
-    return null;
-  }
-}
 
 /**
  * Sheet of a monitored tender, built only from what the Hub projects (the list entry). What the Hub does not send (requirements,
@@ -52,7 +41,7 @@ function safeLink(url: string | undefined): string | null {
           <div><dt>Decisione dello studio</dt><dd>{{ decision() }}</dd></div>
         </dl>
         @if (link(); as href) {
-          <a uiButton variant="secondary" [href]="href" target="_blank" rel="noopener noreferrer">Apri l’avviso originale</a>
+          <a uiButton variant="secondary" [href]="href" target="_blank" rel="noopener noreferrer">{{ linkLabel() }}</a>
         }
       </ui-card>
 
@@ -122,6 +111,7 @@ export class TenderSheetComponent {
   protected readonly band = computed(() => BANDS[this.tender().amountBand ?? ''] ?? '');
   protected readonly source = computed(() => SOURCES[this.tender().source ?? ''] ?? '');
   protected readonly link = computed(() => safeLink(this.tender().url));
+  protected readonly linkLabel = computed(() => (authoritySite(this.tender()) ? 'Apri il sito dell’ente' : 'Apri la scheda sul portale di origine'));
   protected readonly probability = computed(() => {
     const p = this.tender().historicalProbability;
     return p ? PROBABILITY_LABELS[p] : '—';

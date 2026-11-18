@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageContext } from '../../core/ui/page-context';
@@ -94,6 +94,44 @@ describe('GarePage — range of amounts (D-37)', () => {
     (el.querySelectorAll('[role=tab]')[7] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
+  });
+});
+
+describe('GarePage — the arrow of the card (D-40)', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  function open(tender: Partial<Tender>) {
+    TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()] });
+    const fixture = TestBed.createComponent(GarePage);
+    const store = TestBed.inject(TendersStore);
+    store.available.set(true);
+    store.tenders.set([t('1', tender)]);
+    fixture.detectChanges();
+    const opened = vi.spyOn(window, 'open').mockReturnValue(null);
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('button.round[aria-label^="Apri la gara"]')!.click();
+    return { opened, navigate };
+  }
+
+  it('goes to the site of the contracting authority in a new tab', () => {
+    const { opened, navigate } = open({ url: 'https://appalti.comune.example/gara/1' });
+    expect(opened).toHaveBeenCalledWith('https://appalti.comune.example/gara/1', '_blank', 'noopener,noreferrer');
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('goes to the TED notice when that is the only link', () => {
+    const { opened } = open({ url: 'https://ted.europa.eu/it/notice/-/detail/1-2026' });
+    expect(opened).toHaveBeenCalledWith('https://ted.europa.eu/it/notice/-/detail/1-2026', '_blank', 'noopener,noreferrer');
+  });
+
+  it.each([
+    ['only the Europaconcorsi card', 'https://www.europaconcorsi.com/bandi/1'],
+    ['an address that is not https', 'http://appalti.comune.example/1'],
+    ['no link at all', undefined],
+  ])('opens the sheet inside the app with %s', (_name, url) => {
+    const { opened, navigate } = open(url ? { url } : {});
+    expect(opened).not.toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledWith(['/gare', '1']);
   });
 });
 

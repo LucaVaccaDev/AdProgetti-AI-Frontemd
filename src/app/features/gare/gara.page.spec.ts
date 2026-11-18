@@ -70,7 +70,7 @@ describe('GaraPage', () => {
     const f = TestBed.createComponent(GaraPage);
     f.detectChanges();
     expect((f.nativeElement as HTMLElement).querySelector('a[href^="javascript"]')).toBeNull();
-    expect((f.nativeElement as HTMLElement).textContent).not.toContain('Apri l’avviso originale');
+    expect((f.nativeElement as HTMLElement).textContent).not.toContain('Apri il sito dell’ente');
   });
 
   it('loads the list when the page is opened directly', () => {

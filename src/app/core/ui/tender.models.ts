@@ -124,6 +124,29 @@ export interface TenderSummary {
 /** A call for expressions of interest has nothing to compare with the studio: no feasibility and no probability are shown. */
 export const isInterestCall = (t: Pick<Tender, 'noticeKind'>): boolean => t.noticeKind === 'MANIFESTAZIONE_INTERESSE';
 
+/** Links come from outside (publishing portals): only plain https, no credentials in the address. */
+export function safeLink(url: string | undefined | null): string | null {
+  if (!url) return null;
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' && !u.username && !u.password ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Where the arrow of a card goes: the site of the contracting authority (or of the portal it publishes on) or the TED notice.
+ * The card of Europaconcorsi or Infordat itself is not the authority's site, so a tender known only from there has no link
+ * and the arrow opens the sheet inside the app instead (D-40).
+ */
+export function authoritySite(t: Pick<Tender, 'url'>): string | null {
+  const href = safeLink(t.url);
+  if (!href) return null;
+  const host = new URL(href).hostname.toLowerCase();
+  return host === 'europaconcorsi.com' || host.endsWith('.europaconcorsi.com') || host.endsWith('infordat.com') ? null : href;
+}
+
 export const PROBABILITY_LABELS: Record<HistoricalProbability, string> = {
   ALTA: 'Alta',
   MEDIA: 'Media',

@@ -7,7 +7,7 @@ import { TenderFiles } from '../../core/tenders/tender-files';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
-import { Compatibility, IconComponent, isInterestCall, Tender, TenderDocumentRequest, reasonLabel, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
+import { authoritySite, Compatibility, IconComponent, isInterestCall, Tender, TenderDocumentRequest, reasonLabel, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
 
 const PAGE_SIZE = 24;
 
@@ -371,8 +371,14 @@ export class GarePage implements OnInit {
     this.files.choose(tenderId);
   }
 
-  /** The sheet of the tender opens inside the app; the notice at the publisher is a button on the sheet itself. */
+  /** The arrow goes to the site of the contracting authority; without one, to the sheet inside the app (D-40). */
   protected openTender(id: string): void {
+    const tender = this.store.tenders().find((t) => t.id === id);
+    const site = tender ? authoritySite(tender) : null;
+    if (site) {
+      window.open(site, '_blank', 'noopener,noreferrer');
+      return;
+    }
     void this.router.navigate(['/gare', id]);
   }
 
