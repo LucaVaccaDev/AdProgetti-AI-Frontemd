@@ -6,6 +6,8 @@ import { isInterestCall, PROBABILITY_LABELS, Tender, TenderDocumentRequest, stat
 import { UiFeasibilityRingComponent } from './ui-feasibility-ring.component';
 import { UiPillComponent } from './ui-pill.component';
 
+const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
+
 /** Tender card, docs/GRAFICA.md §5.9: tinted top with the feasibility ring, then title, entity, deadline and historical probability. */
 @Component({
   selector: 'ui-tender-card',
@@ -52,6 +54,9 @@ import { UiPillComponent } from './ui-pill.component';
         <span>CIG @if (tender().cig) { <strong>{{ tender().cig }}</strong> } @else { <em>assente</em> }</span>
         <span>CUP @if (tender().cup) { <strong>{{ tender().cup }}</strong> } @else { <em>assente</em> }</span>
       </p>
+      @if (sourceName()) {
+        <p class="source">Fonte: <b>{{ sourceName() }}</b></p>
+      }
       @if (!interest()) {
         <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       }
@@ -104,6 +109,8 @@ import { UiPillComponent } from './ui-pill.component';
     .round.save { border-color: transparent; background: var(--lilac-soft); }
     .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
     .nocalc { font-size: 13px; font-weight: 600; color: var(--blue); }
+    .source { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
+    .source b { color: var(--text); font-weight: 600; }
     .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
     .upload { display: block; margin: 8px auto 0; background: var(--blue); border-color: var(--blue); color: var(--blue-on); }
@@ -137,6 +144,7 @@ export class UiTenderCardComponent {
   readonly downloadDocument = output<TenderDocumentRequest>();
 
   protected readonly f = computed(() => this.tender().feasibility);
+  protected readonly sourceName = computed(() => SOURCE_NAMES[this.tender().source ?? ''] ?? '');
   protected readonly interest = computed(() => isInterestCall(this.tender()));
   readonly state = computed(() =>
     feasibilityState({ ...this.f(), threshold: this.threshold() }),

@@ -185,4 +185,13 @@ describe('UiTenderCardComponent', () => {
     expect(el.querySelector('ui-feasibility-ring')).not.toBeNull();
     expect(el.textContent).toContain('Probabilità storica');
   });
+
+  it.each([['TED', 'TED'], ['EUROPACONCORSI', 'Europaconcorsi'], ['INFORDAT', 'Infordat']])('says where the tender comes from (%s)', (source, name) => {
+    const { el } = render({ source });
+    expect(el.querySelector('.source')?.textContent?.replace(/\s+/g, ' ').trim()).toBe(`Fonte: ${name}`);
+  });
+
+  it('shows no source line when the source is not known', () => {
+    expect(render({}).el.querySelector('.source')).toBeNull();
+  });
 });
