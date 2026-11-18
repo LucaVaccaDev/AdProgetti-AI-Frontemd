@@ -1,18 +1,74 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { describe, expect, it } from 'vitest';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageContext } from '../../core/ui/page-context';
+import { Tender } from '../../core/ui/tender.models';
 import { SAMPLE_DETAIL } from '../design/sample-detail';
 import { GaraPage } from './gara.page';
 
 function setup(id: string) {
-  TestBed.configureTestingModule({ providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } }] });
+  TestBed.configureTestingModule({ providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting(), { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id })) } }] });
   return TestBed;
 }
 
+const LISTED: Tender = {
+  id: 'ted-1',
+  typeLabel: 'OEPV',
+  integrated: false,
+  category: 'TO_VERIFY',
+  title: 'Servizi di ingegneria per la scuola',
+  entity: 'Comune di Prova',
+  amount: 250000,
+  deadline: '2026-12-10',
+  workIds: ['E.08'],
+  feasibility: { percent: null },
+  historicalProbability: null,
+  amountBand: 'IN_FASCIA',
+  url: 'https://portale.example/avviso/1',
+  source: 'TED',
+  publishedOn: '2026-11-02',
+  documents: { state: 'TO_UPLOAD', files: [], analysis: null },
+};
+
 describe('GaraPage', () => {
+  it('builds the sheet from the listed tender, with honest gaps, the notice link and the upload button', () => {
+    setup('ted-1');
+    TestBed.inject(TendersStore).tenders.set([LISTED]);
+    const f = TestBed.createComponent(GaraPage);
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    expect(el.textContent).not.toContain('Gara non disponibile');
+    expect(el.querySelector('ui-hero h2')?.textContent).toContain('Servizi di ingegneria per la scuola');
+    expect(TestBed.inject(PageContext).subtitle()).toBe('Gare › Comune di Prova');
+    expect(el.textContent).toContain('10/12/2026');
+    expect(el.textContent).toContain('€ 250.000');
+    expect(el.textContent).toContain('non ancora calcolata');
+    expect(el.textContent).toContain('Disciplinare non scaricato');
+    expect(el.textContent).toContain('Carica disciplinare');
+    const link = el.querySelector<HTMLAnchorElement>('a[href^="https://portale.example"]');
+    expect(link?.rel).toContain('noopener');
+  });
+
+  it('never links an address that is not plain https', () => {
+    setup('ted-1');
+    TestBed.inject(TendersStore).tenders.set([{ ...LISTED, url: 'javascript:alert(1)' }]);
+    const f = TestBed.createComponent(GaraPage);
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('a[href^="javascript"]')).toBeNull();
+    expect((f.nativeElement as HTMLElement).textContent).not.toContain('Apri l’avviso originale');
+  });
+
+  it('loads the list when the page is opened directly', () => {
+    setup('ted-1');
+    const f = TestBed.createComponent(GaraPage);
+    f.detectChanges();
+    TestBed.inject(HttpTestingController).expectOne('/api/tenders');
+  });
+
   it('without tender data says the tender is not available and shows no figure', () => {
     setup('xyz');
     const f = TestBed.createComponent(GaraPage);

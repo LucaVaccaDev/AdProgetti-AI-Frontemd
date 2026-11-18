@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { HttpEventType } from '@angular/common/http';
 import { forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { SystemService } from '../../core/system/system.service';
+import { TenderFiles } from '../../core/tenders/tender-files';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
@@ -34,43 +34,6 @@ function decisionFailure(e: unknown): string {
   return 'Impossibile salvare la decisione: riprova tra poco.';
 }
 
-/** Why a document could not be opened, in words (the Hub answers with a status only). */
-function documentFailure(e: unknown): string {
-  const status = (e as { status?: number } | null)?.status;
-  if (status === 503) return 'Studio non collegato: il documento si apre quando il Mac dello studio è raggiungibile.';
-  if (status === 504) return 'Lo studio non ha risposto in tempo: riprova tra poco.';
-  if (status === 404) return 'Il documento non è più disponibile sul Mac dello studio.';
-  if (status === 413) return 'Il documento supera i 100 MB e non può essere aperto da qui.';
-  if (status === 403) return 'Non hai il permesso di aprire i documenti delle gare, oppure la funzione è disattivata.';
-  return 'Impossibile aprire il documento: riprova tra poco.';
-}
-
-const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
-
-/** Why a document could not be sent, in words. */
-function uploadFailure(e: unknown): string {
-  const status = (e as { status?: number } | null)?.status;
-  if (status === 415) return 'Il file non è un PDF (o un PDF firmato .p7m): scegli il disciplinare in PDF.';
-  if (status === 409) return 'Questo documento è già presente per la gara.';
-  if (status === 404) return 'La gara non è più disponibile: aggiorna l’elenco.';
-  if (status === 413) return 'Il documento supera i 100 MB.';
-  if (status === 503) return 'Studio non collegato: il documento si può caricare quando il Mac dello studio è raggiungibile.';
-  if (status === 504) return 'Lo studio non ha risposto in tempo: riprova tra poco.';
-  if (status === 403) return 'Non hai il permesso di caricare documenti, oppure la funzione è disattivata.';
-  if (status === 400 || status === 411) return 'Il file non è arrivato per intero: riprova.';
-  return 'Impossibile caricare il documento: riprova tra poco.';
-}
-
-/** Links come from outside (publishing portals): only plain https, no credentials in the address. */
-function isSafeLink(url: string): boolean {
-  try {
-    const u = new URL(url);
-    return u.protocol === 'https:' && !u.username && !u.password;
-  } catch {
-    return false;
-  }
-}
-
 type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded' | 'excluded';
 
 const isDiscarded = (t: Tender): boolean => t.category === 'DISCARDED' || t.decision?.value === 'REJECTED';
@@ -95,6 +58,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
 @Component({
   selector: 'app-gare-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [TenderFiles],
   imports: [RouterLink, PageHeaderComponent, IconComponent, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent],
   template: `
     <app-page-header title="Gare" [subtitle]="subtitle()">
@@ -391,107 +355,23 @@ export class GarePage implements OnInit {
     return r.lacking === null || r.lacking === 0 ? '—' : this.euro(r.lacking);
   }
 
-  protected readonly documentError = signal<string | null>(null);
-  protected readonly documentBusy = signal(false);
-
-  /**
-   * Shows a kept document in a window of its own. The window is opened at once, while the click still counts for the
-   * browser, and receives the PDF when the studio has delivered it (a file is fetched with the session, so it cannot be a
-   * plain link). The file is only ever shown by the browser's own viewer: no HTML from it is put in the page.
-   */
+  private readonly files = inject(TenderFiles);
+  protected readonly documentError = this.files.error;
+  protected readonly documentBusy = this.files.busy;
+  protected readonly upload = this.files.upload;
+  protected readonly uploadDone = this.files.done;
   protected viewDocument(r: TenderDocumentRequest): void {
-    this.documentError.set(null);
-    const popup = window.open('', '_blank');
-    if (!popup) {
-      this.documentError.set('Il browser ha bloccato la finestra: consenti i popup per questo sito e riprova.');
-      return;
-    }
-    popup.opener = null;
-    popup.document.title = r.name;
-    popup.document.body.textContent = 'Apertura del documento in corso…';
-    this.documentBusy.set(true);
-    this.service.document(r.tenderId, r.documentId, 'inline').subscribe({
-      next: (blob) => {
-        this.documentBusy.set(false);
-        const url = URL.createObjectURL(blob);
-        popup.location.href = url;
-        setTimeout(() => URL.revokeObjectURL(url), 10 * 60 * 1000);
-      },
-      error: (e: unknown) => {
-        this.documentBusy.set(false);
-        popup.close();
-        this.documentError.set(documentFailure(e));
-      },
-    });
+    this.files.view(r);
   }
-
-  protected readonly upload = signal<{ name: string; percent: number } | null>(null);
-  protected readonly uploadDone = signal<string | null>(null);
-
-  /** Asks which file to send (the browser's own picker); the content is checked again by the Hub and by the studio. */
-  protected chooseFile(tenderId: string): void {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = '.pdf,.p7m,application/pdf';
-    input.addEventListener('change', () => {
-      const file = input.files?.[0];
-      if (file) this.sendFile(tenderId, file);
-    });
-    input.click();
-  }
-
-  private sendFile(tenderId: string, file: File): void {
-    this.documentError.set(null);
-    this.uploadDone.set(null);
-    if (file.size < 1 || file.size > MAX_UPLOAD_BYTES) {
-      this.documentError.set(file.size < 1 ? 'Il file è vuoto.' : 'Il documento supera i 100 MB.');
-      return;
-    }
-    this.upload.set({ name: file.name, percent: 0 });
-    this.service.uploadDocument(tenderId, file).subscribe({
-      next: (event) => {
-        if (event.type === HttpEventType.UploadProgress && event.total) {
-          this.upload.set({ name: file.name, percent: Math.min(99, Math.round((100 * event.loaded) / event.total)) });
-        } else if (event.type === HttpEventType.Response) {
-          this.upload.set(null);
-          this.uploadDone.set(`Documento caricato: ${file.name}. La lettura dei requisiti è in corso.`);
-          // The studio updates the list when it has kept the file, and again when the requirements are read.
-          for (const delay of [3000, 20000, 90000]) setTimeout(() => this.service.load().subscribe(), delay);
-        }
-      },
-      error: (e: unknown) => {
-        this.upload.set(null);
-        this.documentError.set(uploadFailure(e));
-      },
-    });
-  }
-
   protected downloadDocument(r: TenderDocumentRequest): void {
-    this.documentError.set(null);
-    this.documentBusy.set(true);
-    this.service.document(r.tenderId, r.documentId, 'attachment').subscribe({
-      next: (blob) => {
-        this.documentBusy.set(false);
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = r.name;
-        link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
-      },
-      error: (e: unknown) => {
-        this.documentBusy.set(false);
-        this.documentError.set(documentFailure(e));
-      },
-    });
+    this.files.download(r);
+  }
+  protected chooseFile(tenderId: string): void {
+    this.files.choose(tenderId);
   }
 
+  /** The sheet of the tender opens inside the app; the notice at the publisher is a button on the sheet itself. */
   protected openTender(id: string): void {
-    const url = this.store.tenders().find((t) => t.id === id)?.url;
-    if (url && isSafeLink(url)) {
-      window.open(url, '_blank', 'noopener,noreferrer');
-      return;
-    }
     void this.router.navigate(['/gare', id]);
   }
 
