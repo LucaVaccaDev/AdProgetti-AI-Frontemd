@@ -59,7 +59,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
   integrated: { label: 'Appalti integrati', match: (t) => t.integrated && !isDiscarded(t) && !isExcluded(t) },
   interest: { label: 'Manifestazioni d’interesse', match: (t) => isInterestCall(t) && !isDiscarded(t) && !isExcluded(t) },
   discarded: { label: 'Scartate', match: isDiscarded },
-  excluded: { label: 'Escluse per importo', match: (t) => isExcluded(t) && !isDiscarded(t) },
+  excluded: { label: 'Escluse', match: (t) => isExcluded(t) && !isDiscarded(t) },
 };
 
 /**
