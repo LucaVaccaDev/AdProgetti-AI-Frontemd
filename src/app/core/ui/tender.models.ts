@@ -39,6 +39,8 @@ export interface Tender {
   amountBand?: string;
   /** Public notice page (TED, or the publishing portal). When present the card opens it instead of the internal sheet. */
   url?: string;
+  /** A likely page of the authority that the Edge could not verify (D-48): shown in the sheet as "not verified", never behind the arrow. */
+  hintUrl?: string;
   /** Where the tender was found: TED or EUROPACONCORSI. */
   source?: string;
   /** MANIFESTAZIONE_INTERESSE for a call for expressions of interest: no requirements, so no percentage and no probability (D-39). */
@@ -145,6 +147,11 @@ export function authoritySite(t: Pick<Tender, 'url'>): string | null {
   if (!href) return null;
   const host = new URL(href).hostname.toLowerCase();
   return host === 'europaconcorsi.com' || host.endsWith('.europaconcorsi.com') || host.endsWith('infordat.com') ? null : href;
+}
+
+/** The likely, not verified page of the authority, when it is a safe link and not a card of Infordat or Europaconcorsi (D-48). */
+export function hintSite(t: Pick<Tender, 'hintUrl'>): string | null {
+  return authoritySite({ url: t.hintUrl });
 }
 
 export const PROBABILITY_LABELS: Record<HistoricalProbability, string> = {

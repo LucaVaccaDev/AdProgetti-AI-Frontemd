@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { authoritySite, isInterestCall, PROBABILITY_LABELS, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { authoritySite, hintSite, isInterestCall, PROBABILITY_LABELS, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -42,6 +42,9 @@ const BANDS: Readonly<Record<string, string>> = {
         </dl>
         @if (link(); as href) {
           <a uiButton variant="secondary" [href]="href" target="_blank" rel="noopener noreferrer">{{ linkLabel() }}</a>
+        }
+        @if (hint(); as hintHref) {
+          <p class="note">Sito probabile dell’ente (non verificato): <a [href]="hintHref" target="_blank" rel="noopener noreferrer">{{ hintHref }}</a></p>
         }
       </ui-card>
 
@@ -111,6 +114,7 @@ export class TenderSheetComponent {
   protected readonly band = computed(() => BANDS[this.tender().amountBand ?? ''] ?? '');
   protected readonly source = computed(() => SOURCES[this.tender().source ?? ''] ?? '');
   protected readonly link = computed(() => safeLink(this.tender().url));
+  protected readonly hint = computed(() => (authoritySite(this.tender()) ? null : hintSite(this.tender())));
   protected readonly linkLabel = computed(() => (authoritySite(this.tender()) ? 'Apri il sito dell’ente' : 'Apri la scheda sul portale di origine'));
   protected readonly probability = computed(() => {
     const p = this.tender().historicalProbability;

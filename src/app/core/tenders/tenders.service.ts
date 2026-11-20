@@ -20,6 +20,7 @@ interface TenderDto {
   place: string | null;
   lots: number;
   url: string | null;
+  hintUrl?: string | null;
   amountBand?: string | null;
   noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA' | null;
   decision?: TenderDecision;
@@ -79,6 +80,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     ...(d.cig ? { cig: d.cig } : {}),
     ...(d.cup ? { cup: d.cup } : {}),
     ...(d.url ? { url: d.url } : {}),
+    ...(d.hintUrl ? { hintUrl: d.hintUrl } : {}),
     ...(d.amountBand ? { amountBand: d.amountBand } : {}),
     ...(d.noticeKind ? { noticeKind: d.noticeKind } : {}),
     publishedOn: d.published,

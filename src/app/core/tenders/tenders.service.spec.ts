@@ -24,6 +24,8 @@ describe('toTender', () => {
   it('carries the kind of notice from the Edge and nothing when it says nothing', () => {
     expect(toTender(dto({ noticeKind: 'MANIFESTAZIONE_INTERESSE' }), now).noticeKind).toBe('MANIFESTAZIONE_INTERESSE');
     expect(toTender(dto(), now).noticeKind).toBeUndefined();
+    expect(toTender(dto({ hintUrl: 'https://gare.provincia.fr.it' }), now).hintUrl).toBe('https://gare.provincia.fr.it');
+    expect(toTender(dto(), now).hintUrl).toBeUndefined();
   });
 
   it('takes the percentage, the partner flag and the provisional mark from the Edge, nothing else', () => {
