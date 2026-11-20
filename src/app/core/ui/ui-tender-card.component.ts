@@ -2,13 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FEASIBILITY_TINT, feasibilityState } from './feasibility';
 import { IconComponent } from './icon.component';
 import { formatAmount, formatDayMonth } from './it-format';
-import { isInterestCall, PROBABILITY_LABELS, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
+import { isInterestCall, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
 import { UiFeasibilityRingComponent } from './ui-feasibility-ring.component';
 import { UiPillComponent } from './ui-pill.component';
 
 const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
 
-/** Tender card, docs/GRAFICA.md §5.9: tinted top with the feasibility ring, then title, entity, deadline and historical probability. */
+/** Tender card, docs/GRAFICA.md §5.9: tinted top with the feasibility ring, then title, entity, deadline. */
 @Component({
   selector: 'ui-tender-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -58,7 +58,6 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
         <p class="source">Fonte: <b>{{ sourceName() }}</b></p>
       }
       @if (!interest()) {
-        <p class="prob">Probabilità storica: <b>{{ probability() }}</b></p>
       }
       <div class="extra">
       @if (!interest() && tender().feasibilityProvisional) {
@@ -107,11 +106,9 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
     .actions { display: flex; gap: var(--s1); flex: none; }
     .round { display: grid; place-items: center; width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--bg-card); color: var(--blue); cursor: pointer; }
     .round.save { border-color: transparent; background: var(--lilac-soft); }
-    .prob { margin: var(--s1) 0 0; font-size: 13px; color: var(--muted); }
     .nocalc { font-size: 13px; font-weight: 600; color: var(--blue); }
     .source { margin: 6px 0 0; font-size: 12px; color: var(--muted); }
     .source b { color: var(--text); font-weight: 600; }
-    .prob b { color: var(--text); font-weight: 600; }
     .docs { margin: 6px 0 0; font-size: 13px; color: var(--muted); }
     .upload { display: block; margin: 8px auto 0; background: var(--blue); border-color: var(--blue); color: var(--blue-on); }
     .detail { margin-top: 6px; }
@@ -175,8 +172,4 @@ export class UiTenderCardComponent {
   protected request(file: { id: string; name: string }): TenderDocumentRequest {
     return { tenderId: this.tender().id, documentId: file.id, name: file.name };
   }
-  protected readonly probability = computed(() => {
-    const p = this.tender().historicalProbability;
-    return p ? PROBABILITY_LABELS[p] : '—';
-  });
 }

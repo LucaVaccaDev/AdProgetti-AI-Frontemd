@@ -4,7 +4,7 @@ import { TenderDetail } from '../../core/ui/tender.models';
 export const SAMPLE_DETAIL: TenderDetail = {
   id: 'sample', typeLabel: 'OEPV', integrated: false, category: 'COMPATIBLE',
   title: 'Esempio · PFTE e DL riqualificazione scuola media', entity: 'Ente di prova', amount: 184300, deadline: '2026-11-28', workIds: ['E.08', 'IA.02'],
-  feasibility: { percent: 68, rtpRequired: true }, rtpRequirement: 'IA.02', historicalProbability: 'ALTA',
+  feasibility: { percent: 68, rtpRequired: true }, rtpRequirement: 'IA.02',
   cig: 'XXXXXXXXXX', deadlineTime: '12:00', scoreSplit: { technical: 80, economic: 20 }, analyzedDocuments: 38,
   criticalities: [
     { id: 'c1', level: 'ALTA', title: 'Esempio · corrispettivo sottostimato', text: 'Testo di prova per vedere la riga di una criticità alta.', source: 'Disciplinare art. 3, pag. 6', action: 'QUESITO' },

@@ -4,7 +4,7 @@ import { Tender, UiTenderCardComponent } from './ui';
 
 const base: Tender = {
   id: 't1', typeLabel: 'OEPV', integrated: false, category: 'COMPATIBLE', title: 'PFTE e DL scuola', entity: 'Comune di Prova',
-  amount: 184300, deadline: '2026-11-28', workIds: ['E.08', 'IA.02'], feasibility: { percent: 92 }, historicalProbability: 'ALTA',
+  amount: 184300, deadline: '2026-11-28', workIds: ['E.08', 'IA.02'], feasibility: { percent: 92 },
 };
 
 function render(t: Partial<Tender>) {
@@ -15,7 +15,7 @@ function render(t: Partial<Tender>) {
 }
 
 describe('UiTenderCardComponent', () => {
-  it('shows type, status, title, entity, amount, deadline with work ids and historical probability', () => {
+  it('shows type, status, title, entity, amount, deadline with work ids', () => {
     const { el } = render({});
     const text = el.textContent ?? '';
     expect(text).toContain('OEPV');
@@ -24,7 +24,7 @@ describe('UiTenderCardComponent', () => {
     expect(text).toContain('Comune di Prova');
     expect(text).toContain('€ 184.300');
     expect(text).toContain('Scade 28/11 · E.08 · IA.02');
-    expect(text).toContain('Probabilità storica: Alta');
+    expect(text).not.toContain('Probabilità storica');
   });
 
   it.each<[Tender['feasibility'], string, string]>([
@@ -41,10 +41,9 @@ describe('UiTenderCardComponent', () => {
     expect(el.querySelector('ui-feasibility-ring')?.getAttribute('data-state')).toBe(state);
   });
 
-  it('does not invent an amount or a probability', () => {
-    const { el } = render({ amount: null, historicalProbability: null });
+  it('does not invent an amount', () => {
+    const { el } = render({ amount: null });
     expect(el.textContent).toContain('Importo non indicato');
-    expect(el.textContent).toContain('Probabilità storica: —');
   });
 
   it('uses the administrator threshold', () => {
@@ -160,19 +159,18 @@ describe('UiTenderCardComponent', () => {
     expect(detail(true, { feasibility: { percent: null, rtpRequired: true } }).button).not.toBeNull();
   });
 
-  it('shows CIG and CUP above the historical probability, and says "assente" when one is missing', () => {
+  it('shows CIG and CUP, and says "assente" when one is missing', () => {
     const { el } = render({ cig: 'B3A1C2D4E5', cup: 'J81B21000340001' });
     const codes = el.querySelector('.codes')!;
     expect(codes.textContent).toContain('CIG B3A1C2D4E5');
     expect(codes.textContent).toContain('CUP J81B21000340001');
-    expect(codes.compareDocumentPosition(el.querySelector('.prob')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(render({}).el.querySelector('.codes')!.textContent).toContain('CIG assente');
     expect(render({}).el.querySelector('.codes')!.textContent).toContain('CUP assente');
     expect(render({ cig: 'B3A1C2D4E5' }).el.querySelector('.codes')!.textContent).toContain('CUP assente');
   });
 
-  it('a call for expressions of interest shows no ring, no probability and no detail button, only the plain label', () => {
-    const { el } = render({ noticeKind: 'MANIFESTAZIONE_INTERESSE', feasibility: { percent: null }, historicalProbability: 'ALTA', feasibilityProvisional: true });
+  it('a call for expressions of interest shows no ring and no detail button, only the plain label', () => {
+    const { el } = render({ noticeKind: 'MANIFESTAZIONE_INTERESSE', feasibility: { percent: null }, feasibilityProvisional: true });
     expect(el.querySelector('ui-feasibility-ring')).toBeNull();
     expect(el.textContent).toContain('Nessun calcolo');
     expect(el.textContent).not.toContain('Probabilità storica');
@@ -180,10 +178,10 @@ describe('UiTenderCardComponent', () => {
     expect(el.querySelector('.status ui-pill')?.textContent?.trim()).toBe('Manifestazione d’interesse');
   });
 
-  it('an ordinary tender still shows the ring and the probability', () => {
+  it('an ordinary tender still shows the ring', () => {
     const { el } = render({ noticeKind: 'GARA' });
     expect(el.querySelector('ui-feasibility-ring')).not.toBeNull();
-    expect(el.textContent).toContain('Probabilità storica');
+    expect(el.textContent).not.toContain('Probabilità storica');
   });
 
   it.each([['TED', 'TED'], ['EUROPACONCORSI', 'Europaconcorsi'], ['INFORDAT', 'Infordat']])('says where the tender comes from (%s)', (source, name) => {

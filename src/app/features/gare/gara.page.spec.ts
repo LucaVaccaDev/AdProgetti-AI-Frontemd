@@ -26,7 +26,6 @@ const LISTED: Tender = {
   deadline: '2026-12-10',
   workIds: ['E.08'],
   feasibility: { percent: null },
-  historicalProbability: null,
   amountBand: 'IN_FASCIA',
   url: 'https://portale.example/avviso/1',
   source: 'TED',
@@ -53,13 +52,13 @@ describe('GaraPage', () => {
     expect(link?.rel).toContain('noopener');
   });
 
-  it('for a call for expressions of interest the sheet says there is no calculation and shows no probability', () => {
+  it('for a call for expressions of interest the sheet says there is no calculation', () => {
     setup('ted-1');
     TestBed.inject(TendersStore).tenders.set([{ ...LISTED, noticeKind: 'MANIFESTAZIONE_INTERESSE' }]);
     const f = TestBed.createComponent(GaraPage);
     f.detectChanges();
     const text = (f.nativeElement as HTMLElement).textContent ?? '';
-    expect(text).toContain('nessuna percentuale e nessuna probabilità');
+    expect(text).toContain('nessuna percentuale');
     expect(text).not.toContain('Probabilità storica');
     expect(text).not.toContain('non ancora calcolata');
   });

@@ -56,7 +56,7 @@ export const TIGHT_DAYS = 10;
 const DAY_MS = 86_400_000;
 const localDate = (instant: Date): string => instant.toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
 
-/** Maps a projected notice to the card model. What the Edge does not know yet (feasibility, probability) stays unknown. */
+/** Maps a projected notice to the card model. What the Edge does not know yet (feasibility) stays unknown. */
 export function toTender(d: TenderDto, now: Date): Tender {
   const deadline = d.deadline ? new Date(d.deadline) : null;
   const days = deadline ? Math.ceil((deadline.getTime() - now.getTime()) / DAY_MS) : null;
@@ -76,7 +76,6 @@ export function toTender(d: TenderDto, now: Date): Tender {
     feasibility: { percent: d.feasibility?.percent ?? null, ...(d.feasibility?.rtp ? { rtpRequired: true } : {}) },
     ...(d.feasibility?.rtp && d.feasibility.rtpRequirement ? { rtpRequirement: d.feasibility.rtpRequirement } : {}),
     ...(d.feasibility?.provisional ? { feasibilityProvisional: true } : {}),
-    historicalProbability: null,
     ...(d.cig ? { cig: d.cig } : {}),
     ...(d.cup ? { cup: d.cup } : {}),
     ...(d.url ? { url: d.url } : {}),

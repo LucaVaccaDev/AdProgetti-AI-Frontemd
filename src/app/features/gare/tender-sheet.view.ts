@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { authoritySite, hintSite, isInterestCall, PROBABILITY_LABELS, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { authoritySite, hintSite, isInterestCall, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -50,7 +50,7 @@ const BANDS: Readonly<Record<string, string>> = {
 
       <ui-card title="Fattibilità">
         @if (interest()) {
-          <p class="note">Manifestazione d’interesse: non ha requisiti da confrontare con lo studio, quindi nessuna percentuale e nessuna probabilità. Se il riconoscimento fosse sbagliato, controlla l’avviso originale.</p>
+          <p class="note">Manifestazione d’interesse: non ha requisiti da confrontare con lo studio, quindi nessuna percentuale. Se il riconoscimento fosse sbagliato, controlla l’avviso originale.</p>
         } @else {
         <dl>
           <div>
@@ -61,7 +61,6 @@ const BANDS: Readonly<Record<string, string>> = {
               @else { non ancora calcolata <small>servono i requisiti letti dal disciplinare</small> }
             </dd>
           </div>
-          <div><dt>Probabilità storica</dt><dd>{{ probability() }}</dd></div>
         </dl>
         <p class="note">Requisiti, criticità e punteggio stimato non sono ancora collegati ai dati di questa gara.</p>
         }
@@ -116,10 +115,6 @@ export class TenderSheetComponent {
   protected readonly link = computed(() => safeLink(this.tender().url));
   protected readonly hint = computed(() => (authoritySite(this.tender()) ? null : hintSite(this.tender())));
   protected readonly linkLabel = computed(() => (authoritySite(this.tender()) ? 'Apri il sito dell’ente' : 'Apri la scheda sul portale di origine'));
-  protected readonly probability = computed(() => {
-    const p = this.tender().historicalProbability;
-    return p ? PROBABILITY_LABELS[p] : '—';
-  });
   protected readonly deadline = computed(() => fullDate(this.tender().deadline));
   protected readonly published = computed(() => fullDate(this.tender().publishedOn));
   protected readonly decision = computed(() => {

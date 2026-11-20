@@ -12,7 +12,7 @@ import { GarePage } from './gare.page';
 
 const t = (id: string, o: Partial<Tender>): Tender => ({
   id, typeLabel: 'OEPV', integrated: false, category: 'COMPATIBLE', title: `Gara ${id}`, entity: 'Ente', amount: 100000, deadline: '2026-12-01',
-  workIds: [], feasibility: { percent: 90 }, historicalProbability: null, ...o,
+  workIds: [], feasibility: { percent: 90 }, ...o,
 });
 
 function setup() {

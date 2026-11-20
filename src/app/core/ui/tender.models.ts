@@ -8,7 +8,6 @@ export interface TenderDecision {
 }
 
 export type TenderCategory = 'COMPATIBLE' | 'TO_VERIFY' | 'DISCARDED';
-export type HistoricalProbability = 'ALTA' | 'MEDIA' | 'BASSA' | 'DATI_INSUFFICIENTI';
 
 /** A monitored tender as the Hub projects it (docs/MENU_E_PAGINE.md §5.1). Read-only on the web. */
 export interface Tender {
@@ -34,7 +33,6 @@ export interface Tender {
   /** CIG and CUP read from the tender documents (several, comma separated, when the tender has lots). */
   cig?: string;
   cup?: string;
-  historicalProbability: HistoricalProbability | null;
   /** Where the tender stands against the studio's range of amounts (D-37): IN_FASCIA, ESCLUSA or DA_VERIFICARE. */
   amountBand?: string;
   /** Public notice page (TED, or the publishing portal). When present the card opens it instead of the internal sheet. */
@@ -43,7 +41,7 @@ export interface Tender {
   hintUrl?: string;
   /** Where the tender was found: TED or EUROPACONCORSI. */
   source?: string;
-  /** MANIFESTAZIONE_INTERESSE for a call for expressions of interest: no requirements, so no percentage and no probability (D-39). */
+  /** MANIFESTAZIONE_INTERESSE for a call for expressions of interest: no requirements, so no percentage (D-39). */
   noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA';
   /** Set when somebody at the studio accepted or discarded it. */
   decision?: TenderDecision;
@@ -123,7 +121,7 @@ export interface TenderSummary {
   night: { publicationsAnalyzed: number; passedPrefilter: number; compatible: number; manualDocuments: number } | null;
 }
 
-/** A call for expressions of interest has nothing to compare with the studio: no feasibility and no probability are shown. */
+/** A call for expressions of interest has nothing to compare with the studio: no feasibility is shown. */
 export const isInterestCall = (t: Pick<Tender, 'noticeKind'>): boolean => t.noticeKind === 'MANIFESTAZIONE_INTERESSE';
 
 /** Links come from outside (publishing portals): only plain https, no credentials in the address. */
@@ -153,13 +151,6 @@ export function authoritySite(t: Pick<Tender, 'url'>): string | null {
 export function hintSite(t: Pick<Tender, 'hintUrl'>): string | null {
   return authoritySite({ url: t.hintUrl });
 }
-
-export const PROBABILITY_LABELS: Record<HistoricalProbability, string> = {
-  ALTA: 'Alta',
-  MEDIA: 'Media',
-  BASSA: 'Bassa',
-  DATI_INSUFFICIENTI: 'Dati insuff.',
-};
 
 /** Descriptive status label by feasibility state (GRAFICA §5.8). */
 export function statusLabel(state: FeasibilityState, rtpRequirement?: string): string {

@@ -18,7 +18,6 @@ describe('toTender', () => {
     const t = toTender(dto(), now);
     expect(t).toMatchObject({ id: '756813-2026', typeLabel: 'Procedura aperta', category: 'TO_VERIFY', entity: 'Comune di Monza', amount: 4919384, deadline: '2026-12-04' });
     expect(t.feasibility).toEqual({ percent: null });
-    expect(t.historicalProbability).toBeNull();
   });
 
   it('carries the kind of notice from the Edge and nothing when it says nothing', () => {
