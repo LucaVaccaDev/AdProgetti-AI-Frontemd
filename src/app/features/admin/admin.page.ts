@@ -19,6 +19,7 @@ const TABS: readonly { id: string; label: string; route?: string; permission?: s
   { id: 'models', label: 'Modelli AI', route: '/admin/ai-models', permission: 'SYSTEM_READ' },
   { id: 'quotas', label: 'Quote AI online', brief: 'Gruppi testo e immagini, riserva mensile e ripartizione per persona.' },
   { id: 'nas', label: 'NAS e percorsi', route: '/admin/nas', permission: 'SETTINGS_MANAGE' },
+  { id: 'autorules', label: 'Scarto automatico gare', route: '/admin/auto-rules', permission: 'SETTINGS_MANAGE' },
   { id: 'stationery', label: 'Carte intestate', brief: 'Carte intestate, modelli Word e registro Excel.' },
   { id: 'backup', label: 'Backup', brief: 'Ultimo backup su NAS ed esterno, prove di ripristino.' },
   { id: 'log', label: 'Registro d’uso', brief: 'Utilizzo dell’AI e azioni degli utenti, senza il contenuto delle chat.' },

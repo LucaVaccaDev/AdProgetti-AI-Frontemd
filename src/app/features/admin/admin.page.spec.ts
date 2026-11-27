@@ -36,7 +36,7 @@ describe('AdminPage', () => {
     expect(text).toContain('Mai');
     expect(text).toContain('Versione 0.0.1');
     expect(text).toContain('La ripartizione per persona non è ancora disponibile');
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Panoramica', 'Utenti e ruoli', 'Modelli AI', 'Quote AI online', 'NAS e percorsi', 'Carte intestate', 'Backup', 'Registro d’uso']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Panoramica', 'Utenti e ruoli', 'Modelli AI', 'Quote AI online', 'NAS e percorsi', 'Scarto automatico gare', 'Carte intestate', 'Backup', 'Registro d’uso']);
   });
 
   it('with the Hub unreachable it shows dashes, not zeros', async () => {
