@@ -17,8 +17,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
   template: `
     <span class="disc">
       <svg viewBox="0 0 90 90" width="90" height="90" aria-hidden="true">
-        <circle class="track" cx="45" cy="45" [attr.r]="r" />
-        <circle class="arc" cx="45" cy="45" [attr.r]="r" [attr.stroke-dasharray]="c" [style.--from]="c" [style.--to]="offset()" />
+        <circle class="track" [class.estimated]="estimated()" cx="45" cy="45" [attr.r]="r" />
+        <circle class="arc" [class.estimated]="estimated()" cx="45" cy="45" [attr.r]="r" [attr.stroke-dasharray]="c" [style.--from]="c" [style.--to]="offset()" />
       </svg>
       <span class="center">
         @if (state() === 'reported') {
@@ -26,7 +26,7 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
           <small>segnalata</small>
         } @else {
           <b>{{ percentText() }}</b>
-          <small>{{ state() === 'unknown' ? 'non calcolata' : 'fattibilità' }}</small>
+          <small>{{ state() === 'unknown' ? 'non calcolata' : estimated() ? 'stima' : 'fattibilità' }}</small>
         }
       </span>
     </span>
@@ -43,6 +43,8 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
     circle { fill: none; stroke-width: 10; }
     .track { stroke: rgba(255, 255, 255, 0.65); }
     .arc { stroke: var(--ring); stroke-linecap: round; stroke-dashoffset: var(--to); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--ring) 40%, transparent)); animation: fill 600ms ease-out; }
+    .track.estimated { stroke: rgba(120, 120, 150, 0.45); stroke-dasharray: 4 5; }
+    .arc.estimated { opacity: 0.7; }
     @keyframes fill { from { stroke-dashoffset: var(--from); } }
     .center { position: absolute; display: flex; flex-direction: column; align-items: center; line-height: 1.1; color: var(--text); }
     :host([data-state='reported']) .center { color: var(--ring); }
@@ -56,6 +58,8 @@ export class UiFeasibilityRingComponent {
   readonly rtpRequired = input(false);
   readonly blocking = input(false);
   readonly threshold = input(75);
+  /** An estimate from the base amount, drawn with a dashed track and a softer arc so it never looks like a verified value (D-57). */
+  readonly estimated = input(false);
 
   protected readonly r = RADIUS;
   protected readonly c = CIRCUMFERENCE;
@@ -69,6 +73,7 @@ export class UiFeasibilityRingComponent {
     const s = this.state();
     if (s === 'reported') return 'Gara segnalata';
     if (s === 'unknown') return 'Fattibilità non calcolata';
+    if (this.estimated()) return `Fattibilità stimata ${this.percentText()}, senza il disciplinare`;
     return `Fattibilità ${this.percentText()}${s === 'ko' ? ', criticità bloccante o RTP necessario' : ''}`;
   });
 }

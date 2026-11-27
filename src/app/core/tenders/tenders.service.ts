@@ -30,7 +30,7 @@ interface TenderDto {
   /** Summary of the comparison with the studio's requirements: a result only, never the studio's amounts. */
   cig?: string | null;
   cup?: string | null;
-  feasibility?: { percent: number | null; rtp: boolean; provisional: boolean; rtpRequirement: string | null } | null;
+  feasibility?: { percent: number | null; rtp: boolean; provisional: boolean; rtpRequirement: string | null; estimated?: boolean } | null;
 }
 
 const DOC_STATES = { DISPONIBILE: 'AVAILABLE', TROPPO_GRANDE: 'TOO_LARGE', DA_CARICARE: 'TO_UPLOAD' } as const;
@@ -76,6 +76,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     feasibility: { percent: d.feasibility?.percent ?? null, ...(d.feasibility?.rtp ? { rtpRequired: true } : {}) },
     ...(d.feasibility?.rtp && d.feasibility.rtpRequirement ? { rtpRequirement: d.feasibility.rtpRequirement } : {}),
     ...(d.feasibility?.provisional ? { feasibilityProvisional: true } : {}),
+    ...(d.feasibility?.estimated ? { feasibilityEstimated: true } : {}),
     ...(d.cig ? { cig: d.cig } : {}),
     ...(d.cup ? { cup: d.cup } : {}),
     ...(d.url ? { url: d.url } : {}),

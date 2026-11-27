@@ -37,7 +37,7 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
       @if (interest()) {
         <span class="nocalc">Nessun calcolo</span>
       } @else {
-        <ui-feasibility-ring [percent]="f().percent" [reported]="!!f().reported" [rtpRequired]="!!f().rtpRequired" [blocking]="!!f().blocking" />
+        <ui-feasibility-ring [percent]="f().percent" [reported]="!!f().reported" [rtpRequired]="!!f().rtpRequired" [blocking]="!!f().blocking" [estimated]="!!tender().feasibilityEstimated" />
       }
     </div>
     <div class="body">
@@ -60,10 +60,12 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
       @if (!interest()) {
       }
       <div class="extra">
-      @if (!interest() && tender().feasibilityProvisional) {
+      @if (!interest() && tender().feasibilityEstimated) {
+        <p class="docs">Stima dall'importo, senza il disciplinare.</p>
+      } @else if (!interest() && tender().feasibilityProvisional) {
         <p class="docs">Calcolo provvisorio: dipende dal fatturato non ancora confermato.</p>
       }
-      @if (!interest() && detailAllowed() && (f().percent !== null || f().rtpRequired)) {
+      @if (!interest() && !tender().feasibilityEstimated && detailAllowed() && (f().percent !== null || f().rtpRequired)) {
         <button type="button" class="mini detail" (click)="showCompatibility.emit(tender().id)" [attr.aria-label]="'Dettaglio della fattibilità della gara ' + tender().title">Dettaglio fattibilità</button>
       }
       @if (docLine(); as line) {

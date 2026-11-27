@@ -30,6 +30,8 @@ export interface Tender {
   rtpRequirement?: string;
   /** True when the percentage depends on turnover that is not confirmed yet (D-26): never shown as certain. */
   feasibilityProvisional?: boolean;
+  /** The percentage is an estimate from the base amount, without the tender's documents (D-57): never a verified value. */
+  feasibilityEstimated?: boolean;
   /** CIG and CUP read from the tender documents (several, comma separated, when the tender has lots). */
   cig?: string;
   cup?: string;

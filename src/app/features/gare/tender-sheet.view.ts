@@ -56,7 +56,8 @@ const BANDS: Readonly<Record<string, string>> = {
           <div>
             <dt>Compatibilità con lo studio</dt>
             <dd>
-              @if (tender().feasibility.percent !== null) { {{ tender().feasibility.percent }}%@if (tender().feasibilityProvisional) { <small>calcolo provvisorio: dipende dal fatturato non confermato</small> } }
+              @if (tender().feasibility.percent !== null && tender().feasibilityEstimated) { {{ tender().feasibility.percent }}% <small>stima, senza il disciplinare: fatturato dello studio degli ultimi 3 anni rispetto a 2 volte l'importo a base di gara. Non considera i servizi analoghi (le referenze). Si sostituisce col dato verificato quando i requisiti sono letti.</small> }
+              @else if (tender().feasibility.percent !== null) { {{ tender().feasibility.percent }}%@if (tender().feasibilityProvisional) { <small>calcolo provvisorio: dipende dal fatturato non confermato</small> } }
               @else if (tender().feasibility.rtpRequired) { Serve un RTP@if (tender().rtpRequirement) { · requisito {{ tender().rtpRequirement }} } }
               @else { non ancora calcolata <small>servono i requisiti letti dal disciplinare</small> }
             </dd>

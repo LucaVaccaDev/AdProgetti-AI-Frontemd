@@ -14,6 +14,13 @@ const dto = (o: object = {}) => ({
 describe('toTender', () => {
   const now = new Date('2026-11-11T10:00:00Z');
 
+  it('marks an estimated percentage and never turns it into a requirement for a partner', () => {
+    const t = toTender(dto({ feasibility: { percent: 63, rtp: false, provisional: true, rtpRequirement: null, estimated: true } }), now);
+    expect(t.feasibility).toEqual({ percent: 63 });
+    expect(t.feasibilityEstimated).toBe(true);
+    expect(toTender(dto({ feasibility: { percent: 80, rtp: false, provisional: false, rtpRequirement: null } }), now).feasibilityEstimated).toBeUndefined();
+  });
+
   it('maps a notice: procedure label, local deadline, nothing invented about feasibility', () => {
     const t = toTender(dto(), now);
     expect(t).toMatchObject({ id: '756813-2026', typeLabel: 'Procedura aperta', category: 'TO_VERIFY', entity: 'Comune di Monza', amount: 4919384, deadline: '2026-12-04' });

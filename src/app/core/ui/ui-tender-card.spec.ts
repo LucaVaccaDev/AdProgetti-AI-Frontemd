@@ -192,4 +192,20 @@ describe('UiTenderCardComponent', () => {
   it('shows no source line when the source is not known', () => {
     expect(render({}).el.querySelector('.source')).toBeNull();
   });
+
+  it('labels an estimate as such and offers no verified detail for it', () => {
+    const { el } = render({ feasibility: { percent: 63 }, feasibilityEstimated: true });
+    const text = el.textContent ?? '';
+    expect(text).toContain('63%');
+    expect(text).toContain('stima');
+    expect(text).toContain('Stima dall\'importo, senza il disciplinare');
+    expect(el.querySelector('.detail')).toBeNull();
+    expect(el.querySelector('ui-feasibility-ring')?.getAttribute('aria-label')).toContain('stimata');
+  });
+
+  it('does not call a verified percentage an estimate', () => {
+    const { el } = render({ feasibility: { percent: 92 } });
+    expect(el.textContent).not.toContain('Stima dall');
+    expect(el.querySelector('ui-feasibility-ring')?.getAttribute('aria-label')).not.toContain('stimata');
+  });
 });
