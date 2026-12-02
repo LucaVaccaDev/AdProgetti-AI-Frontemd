@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { authoritySite, hintSite, isInterestCall, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { authoritySite, hintSite, institutionalSite, isThirdPartySite, isInterestCall, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -42,6 +42,9 @@ const BANDS: Readonly<Record<string, string>> = {
         </dl>
         @if (link(); as href) {
           <a uiButton variant="secondary" [href]="href" target="_blank" rel="noopener noreferrer">{{ linkLabel() }}</a>
+        }
+        @if (institution(); as site) {
+          <p class="note">Sito istituzionale dell’ente, da IndicePA (non è la pagina della gara): <a [href]="site" target="_blank" rel="noopener noreferrer">{{ site }}</a></p>
         }
         @if (hint(); as hintHref) {
           <p class="note">Sito probabile dell’ente (non verificato): <a [href]="hintHref" target="_blank" rel="noopener noreferrer">{{ hintHref }}</a></p>
@@ -115,7 +118,11 @@ export class TenderSheetComponent {
   protected readonly source = computed(() => SOURCES[this.tender().source ?? ''] ?? '');
   protected readonly link = computed(() => safeLink(this.tender().url));
   protected readonly hint = computed(() => (authoritySite(this.tender()) ? null : hintSite(this.tender())));
-  protected readonly linkLabel = computed(() => (authoritySite(this.tender()) ? 'Apri il sito dell’ente' : 'Apri la scheda sul portale di origine'));
+  protected readonly institution = computed(() => institutionalSite(this.tender()));
+  protected readonly linkLabel = computed(() => {
+    if (authoritySite(this.tender())) return 'Apri il sito dell’ente';
+    return isThirdPartySite(this.tender().url) ? 'Apri la pagina indicata dalla fonte (sito di terzi)' : 'Apri la scheda sul portale di origine';
+  });
   protected readonly deadline = computed(() => fullDate(this.tender().deadline));
   protected readonly published = computed(() => fullDate(this.tender().publishedOn));
   protected readonly decision = computed(() => {

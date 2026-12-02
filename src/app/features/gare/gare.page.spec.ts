@@ -1,3 +1,4 @@
+import { authoritySite, institutionalSite, isThirdPartySite } from '../../core/ui/tender.models';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
@@ -577,5 +578,17 @@ describe('development-only routes', () => {
     fixture.detectChanges();
     expect(el.textContent).toContain('La gara non è più disponibile');
     expect(store.tenders()[0].decision).toBeUndefined();
+  });
+});
+
+describe('Authority links (D-68)', () => {
+  it('never presents a professional order as the authority, and offers the institutional site as such', () => {
+    const order = { url: 'https://caserta.ordingegneri.it/blog/avviso', authorityUrl: 'https://www.comune.alfa.xx.it/' };
+    expect(authoritySite(order)).toBeNull();
+    expect(isThirdPartySite(order.url)).toBe(true);
+    expect(institutionalSite(order)).toBe('https://www.comune.alfa.xx.it/');
+    expect(isThirdPartySite('https://www.comune.ordona.fg.it/')).toBe(false);
+    expect(institutionalSite({ url: 'https://portaleappalti.example.it/gara', authorityUrl: order.authorityUrl })).toBeNull();
+    expect(institutionalSite({ url: undefined, authorityUrl: 'javascript:alert(1)' })).toBeNull();
   });
 });

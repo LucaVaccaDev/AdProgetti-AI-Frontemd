@@ -41,6 +41,8 @@ export interface Tender {
   url?: string;
   /** A likely page of the authority that the Edge could not verify (D-48): shown in the sheet as "not verified", never behind the arrow. */
   hintUrl?: string;
+  /** The authority's institutional website (IndicePA, D-68): not the tender's page. */
+  authorityUrl?: string;
   /** Where the tender was found: TED or EUROPACONCORSI. */
   source?: string;
   /** MANIFESTAZIONE_INTERESSE for a call for expressions of interest: no requirements, so no percentage (D-39). */
@@ -150,7 +152,21 @@ export function authoritySite(t: Pick<Tender, 'url'>): string | null {
   const href = safeLink(t.url);
   if (!href) return null;
   const host = new URL(href).hostname.toLowerCase();
-  return host === 'europaconcorsi.com' || host.endsWith('.europaconcorsi.com') || host.endsWith('infordat.com') ? null : href;
+  const aggregator = host === 'europaconcorsi.com' || host.endsWith('.europaconcorsi.com') || host.endsWith('infordat.com');
+  return aggregator || isThirdPartySite(href) ? null : href;
+}
+
+/** Sites that republish notices (professional orders, trade news): never presented as the authority's site (D-68). */
+const THIRD_PARTY = /(^|\.)([a-z]+\.)?ordin(g|e|i|a)[a-z]*\.|appaltipertutti\.|infoappalti\.|edilportale\.|professionearchitetto\.|ingenio-web\./;
+
+export function isThirdPartySite(url: string | undefined | null): boolean {
+  const href = safeLink(url);
+  return href !== null && THIRD_PARTY.test(new URL(href).hostname.toLowerCase());
+}
+
+/** The authority's institutional website, shown when there is no page of the tender on its side (D-68). */
+export function institutionalSite(t: Pick<Tender, 'url' | 'authorityUrl'>): string | null {
+  return authoritySite(t) ? null : authoritySite({ url: t.authorityUrl });
 }
 
 /** The likely, not verified page of the authority, when it is a safe link and not a card of Infordat or Europaconcorsi (D-48). */
