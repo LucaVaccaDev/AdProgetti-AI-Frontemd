@@ -95,13 +95,17 @@ export interface Compatibility {
 export function reasonLabel(reason: string | null): string {
   if (!reason) return '';
   if (reason.startsWith('ANNI_MANCANTI:')) return `Fatturato non noto per ${reason.slice('ANNI_MANCANTI:'.length).split(',').join(', ')}`;
+  if (reason.startsWith('PERSONA:')) return `In studio: ${reason.slice('PERSONA:'.length)}`;
   const labels: Record<string, string> = {
+    PERSONALE_NON_CARICATO: 'Personale dello studio non ancora caricato',
+    FIGURA_NON_CHIARA: 'Figura da valutare a mano',
+    NESSUNA_PERSONA: 'Nessuna persona in archivio con tutti i requisiti: controlla le qualifiche',
     NON_CITATO: 'Requisito non verificato nel testo del disciplinare',
     NESSUN_ID_OPERA: 'ID opera non indicato',
     NESSUNA_QUANTITA: 'Importo e numero di servizi non indicati',
     ANNI_NON_INDICATI: 'Periodo non indicato',
     ANNI_10: 'Periodo non indicato: considerati gli ultimi 10 anni',
-    NON_ANCORA_VERIFICABILE: 'Non ancora verificabile (professionisti e documenti dello studio non ancora caricati)',
+    NON_ANCORA_VERIFICABILE: 'Non ancora verificabile (archivio dei documenti dello studio non ancora presente)',
   };
   return labels[reason] ?? 'Da controllare';
 }

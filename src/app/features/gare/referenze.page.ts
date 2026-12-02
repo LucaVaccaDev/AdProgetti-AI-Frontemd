@@ -11,6 +11,7 @@ import {
   ReferencesSummary,
 } from '../../core/references/references.service';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
+import { StudioProfileView } from './studio-profile.view';
 
 const PAGE = 25;
 
@@ -31,12 +32,23 @@ const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR',
 @Component({
   selector: 'app-referenze-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [PageHeaderComponent, RouterLink],
+  imports: [PageHeaderComponent, RouterLink, StudioProfileView],
   template: `
-    <app-page-header title="Referenze dello studio" subtitle="Servizi svolti importati dall’Excel: approva quelle usabili nelle dichiarazioni">
+    <app-page-header title="Referenze dello studio" subtitle="Servizi svolti, fatturato e personale usati per valutare le gare">
       <a class="btn" routerLink="/gare">Torna alle gare</a>
     </app-page-header>
 
+    <div class="filters" role="group" aria-label="Sezioni delle referenze">
+      @for (t of tabs; track t.id) {
+        <button type="button" class="chip" [class.on]="t.id === tab()" [attr.aria-pressed]="t.id === tab()" (click)="tab.set(t.id)">{{ t.label }}</button>
+      }
+    </div>
+
+    @if (tab() === 'turnover') {
+      <app-studio-profile section="turnover" />
+    } @else if (tab() === 'staff') {
+      <app-studio-profile section="staff" />
+    } @else {
     <p class="muted">
       Gli importi sono quelli dei certificati, già riparametrati alla quota. I dati restano sul Mac dello studio e qui
       si vedono solo per pochi minuti. Una referenza con dati non leggibili si corregge nell’Excel e si reimporta.
@@ -138,6 +150,7 @@ const eur = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR',
     @if (hasMore()) {
       <button type="button" class="btn" [disabled]="loading()" (click)="more()">Mostra altre ({{ total() - items().length }})</button>
     }
+    }
   `,
   styles: `
     .summary { margin: var(--s2) 0; padding: var(--s2); }
@@ -170,6 +183,12 @@ export class ReferenzePage implements OnInit {
   private readonly service = inject(ReferencesService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly tabs = [
+    { id: 'services' as const, label: 'Servizi' },
+    { id: 'turnover' as const, label: 'Fatturato' },
+    { id: 'staff' as const, label: 'Personale' },
+  ];
+  protected readonly tab = signal<'services' | 'turnover' | 'staff'>('services');
   protected readonly status = signal<ReferenceStatus | null>(null);
   protected readonly items = signal<Reference[]>([]);
   protected readonly counts = signal<ReferenceCounts | null>(null);

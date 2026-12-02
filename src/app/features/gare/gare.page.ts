@@ -124,7 +124,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
               <p class="note">
                 @if (c.data.percent === null) { Da valutare: troppi requisiti non verificabili. } @else { {{ c.data.percent }}% dei requisiti verificabili è soddisfatto. }
                 {{ c.data.satisfied }} soddisfatti · {{ c.data.missing }} mancanti · {{ c.data.unverifiable }} non verificabili.
-                @if (c.data.provisional) { Calcolo provvisorio: dipende dal fatturato non ancora confermato (anni 2024 e 2025). }
+                @if (c.data.provisional) { Calcolo provvisorio: dipende dal fatturato non ancora confermato. }
                 Calcolato alla data di pubblicazione ({{ c.data.asOf }}), solo con le referenze approvate.
               </p>
               <table>
