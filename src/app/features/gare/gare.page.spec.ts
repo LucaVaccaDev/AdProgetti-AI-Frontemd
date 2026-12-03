@@ -44,7 +44,7 @@ describe('GarePage', () => {
     expect(TestBed.inject(PageContext).subtitle()).toBe('Nessun dato disponibile');
     expect(el.querySelector('ui-tender-card')).toBeNull();
     expect(el.textContent).toContain('Nessuna gara da mostrare');
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Appalti integrati', 'Manifestazioni d’interesse', 'Scartate', 'Escluse']);
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.trim())).toEqual(['Tutte', 'Compatibili', 'Accettate', 'Da verificare', 'Da caricare', 'Appalti integrati', 'Manifestazioni d’interesse', 'Scartate', 'Escluse']);
     expect([...el.querySelectorAll('.status small')].map((x) => x.textContent?.trim())).toEqual(['—', '—', '—', '—', '—']);
     expect(el.textContent).toContain('Nessuna ricerca disponibile');
   });
@@ -66,8 +66,8 @@ describe('GarePage', () => {
     fixture.detectChanges();
     const el: HTMLElement = fixture.nativeElement;
     expect(el.querySelectorAll('ui-tender-card').length).toBe(3); // the discarded one is not in "Tutte"
-    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Appalti integrati · 1', 'Manifestazioni d’interesse · 0', 'Scartate · 1', 'Escluse · 0']);
-    (el.querySelectorAll('[role=tab]')[4] as HTMLButtonElement).click();
+    expect([...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Tutte · 3', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 1', 'Da caricare · 0', 'Appalti integrati · 1', 'Manifestazioni d’interesse · 0', 'Scartate · 1', 'Escluse · 0']);
+    (el.querySelectorAll('[role=tab]')[5] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(1);
     expect(TestBed.inject(PageContext).subtitle()).toBe('2 compatibili · 3 gare aperte · 14 individuate oggi');
@@ -90,9 +90,9 @@ describe('GarePage — range of amounts (D-37)', () => {
     store.summary.set({ foundToday: 0, inAnalysis: null, inPreparation: null, submitted: null, clarification: null, night: null });
     fixture.detectChanges();
     const tabs = () => [...el.querySelectorAll('[role=tab]')].map((x) => x.textContent?.replace(/\s+/g, ' ').trim());
-    expect(tabs()).toEqual(['Tutte · 2', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 0', 'Appalti integrati · 0', 'Manifestazioni d’interesse · 0', 'Scartate · 0', 'Escluse · 2']);
+    expect(tabs()).toEqual(['Tutte · 2', 'Compatibili · 2', 'Accettate · 0', 'Da verificare · 0', 'Da caricare · 0', 'Appalti integrati · 0', 'Manifestazioni d’interesse · 0', 'Scartate · 0', 'Escluse · 2']);
     expect(el.querySelectorAll('ui-tender-card').length).toBe(2); // the one without an amount is never hidden
-    (el.querySelectorAll('[role=tab]')[7] as HTMLButtonElement).click();
+    (el.querySelectorAll('[role=tab]')[8] as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(el.querySelectorAll('ui-tender-card').length).toBe(2);
   });
@@ -590,5 +590,47 @@ describe('Authority links (D-68)', () => {
     expect(isThirdPartySite('https://www.comune.ordona.fg.it/')).toBe(false);
     expect(institutionalSite({ url: 'https://portaleappalti.example.it/gara', authorityUrl: order.authorityUrl })).toBeNull();
     expect(institutionalSite({ url: undefined, authorityUrl: 'javascript:alert(1)' })).toBeNull();
+  });
+});
+
+describe('GarePage — the upload queue and doubtful files (D-74)', () => {
+  const missing = (over: object = {}) => ({ state: 'TO_UPLOAD' as const, files: [], analysis: null, ...over });
+
+  function queue() {
+    const { fixture, el, store } = setup();
+    store.available.set(true);
+    store.tenders.set([
+      t('A', { documents: missing({ missingReason: 'NO_PORTAL_URL' }), authorityUrl: 'https://www.comune.example.it/' }),
+      t('B', { documents: missing({ missingReason: 'CONTENT_MISMATCH', review: [{ id: 'doc-9', name: 'dubbio.pdf', size: 10 }] }) }),
+      t('C', { documents: { state: 'AVAILABLE', files: [], analysis: null } }),
+      t('D', { documents: missing(), amountBand: 'ESCLUSA' }),
+      t('E', { documents: missing(), noticeKind: 'MANIFESTAZIONE_INTERESSE' }),
+      t('F', { documents: missing(), category: 'DISCARDED' }),
+    ]);
+    fixture.detectChanges();
+    [...el.querySelectorAll<HTMLElement>('[role=tab]')].find((x) => x.textContent?.includes('Da caricare'))!.click();
+    fixture.detectChanges();
+    return { fixture, el, http: TestBed.inject(HttpTestingController) };
+  }
+
+  it('lists only the tenders in range that miss their document, with the reason and where to get it', () => {
+    const { el } = queue();
+    expect([...el.querySelectorAll('ui-tender-card h3')].map((x) => x.textContent?.trim())).toEqual(['Gara A', 'Gara B']);
+    expect(el.textContent).toContain('Manca un indirizzo utile');
+    expect(el.textContent).toContain('1 con file già trovati da verificare');
+    expect(el.querySelector<HTMLAnchorElement>('ui-tender-card a')?.textContent).toContain('Sito istituzionale');
+  });
+
+  it('sends the judgement on a doubtful file and does not send it twice while the first is on its way', () => {
+    const { fixture, el, http } = queue();
+    const yes = el.querySelector<HTMLButtonElement>('ui-doc-review button.yes')!;
+    yes.click();
+    yes.click();
+    const req = http.expectOne((r) => r.url === '/api/tenders/B/documents/doc-9/review');
+    expect(req.request.method).toBe('POST');
+    expect(req.request.body).toEqual({ accepted: true });
+    req.flush('', { status: 503, statusText: 'x' });
+    fixture.detectChanges();
+    expect(el.querySelector('[role=alert]')?.textContent).toContain('Studio non collegato');
   });
 });

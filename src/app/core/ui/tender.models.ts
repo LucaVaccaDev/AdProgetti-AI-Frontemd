@@ -59,8 +59,54 @@ export interface Tender {
 export interface TenderDocuments {
   state: 'AVAILABLE' | 'TOO_LARGE' | 'TO_UPLOAD';
   files: readonly { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
+  /** Why the search found no document that counts, as the Edge's short code (D-74). */
+  missingReason?: string;
+  /** Downloaded files the check could not confirm, waiting for a person (D-74). */
+  review?: readonly { id: string; name: string; size: number }[];
   /** Outcome of reading the requirements, when they were read. */
   analysis: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
+}
+
+/** A person's judgement on a downloaded file the check could not confirm (D-74). */
+export interface TenderDocumentReview extends TenderDocumentRequest {
+  accepted: boolean;
+}
+
+const MISSING_REASONS: Readonly<Record<string, string>> = {
+  NON_CERCATA: 'La ricerca automatica non è ancora passata su questa gara.',
+  NO_PORTAL_URL: 'Manca un indirizzo utile della pagina della gara.',
+  NO_ORIGIN_LINK: 'La fonte non indica la pagina dell’ente.',
+  NO_CANDIDATES: 'Nella pagina trovata non c’è un documento riconoscibile.',
+  NO_NEW_DOCUMENT: 'La pagina non offre il documento cercato.',
+  SESSION_EXPIRED: 'Il portale chiede una sessione o un accesso.',
+  PORTAL_BLOCKS_ROBOTS: 'Il portale non permette la ricerca automatica.',
+  CONTENT_MISMATCH: 'I file trovati non risultano il documento di questa gara.',
+  NOT_A_PDF: 'Il portale non ha consegnato un PDF.',
+  URL_NOT_ALLOWED: 'L’indirizzo non si può consultare in automatico.',
+  PAGE_NOT_OPENED: 'La pagina non si è aperta.',
+  PAGE_STILL_LOADING: 'La pagina non ha finito di caricarsi.',
+  FETCH_FAILED: 'La pagina non si è aperta.',
+  TROPPO_GRANDE: 'Il documento trovato supera i 100 MB.',
+  RIFIUTATO: 'Il file trovato è stato rifiutato a mano.',
+};
+
+/** Why a tender has no document that counts, in words; nothing when it has one or the Edge did not say. */
+export function missingReasonLabel(t: Pick<Tender, 'documents'>): string {
+  const d = t.documents;
+  if (!d || d.state === 'AVAILABLE' || !d.missingReason) return '';
+  return MISSING_REASONS[d.missingReason] ?? 'La ricerca automatica non lo ha trovato.';
+}
+
+/** Where a person can go to get the document by hand: the best address known, always saying what it is. */
+export function documentSource(t: Pick<Tender, 'url' | 'authorityUrl' | 'hintUrl'>): { href: string; label: string } | null {
+  const page = authoritySite(t);
+  if (page) return { href: page, label: 'Apri il sito dell’ente' };
+  const hint = hintSite(t);
+  if (hint) return { href: hint, label: 'Sito probabile dell’ente (non verificato)' };
+  const institution = institutionalSite(t);
+  if (institution) return { href: institution, label: 'Sito istituzionale dell’ente' };
+  const source = safeLink(t.url);
+  return source ? { href: source, label: 'Apri la scheda della fonte' } : null;
 }
 
 /** One requirement of a tender compared with what the studio can prove (`tenders.compare`, answered on request only). */

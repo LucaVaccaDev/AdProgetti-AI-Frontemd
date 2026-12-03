@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { authoritySite, hintSite, institutionalSite, isThirdPartySite, isInterestCall, rulesDocumentName, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { authoritySite, hintSite, institutionalSite, isThirdPartySite, isInterestCall, rulesDocumentName, safeLink, Tender, TenderDocumentRequest, missingReasonLabel, TenderDocumentReview } from '../../core/ui/tender.models';
+import { UiDocReviewComponent } from '../../core/ui/ui-doc-review.component';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -17,7 +18,7 @@ const BANDS: Readonly<Record<string, string>> = {
 @Component({
   selector: 'app-tender-sheet',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent],
+  imports: [UiButtonComponent, UiCardComponent, UiDocReviewComponent, UiHeroComponent, UiPillComponent],
   template: `
     <ui-hero [title]="tender().title">
       <span heroTags class="tags">
@@ -87,6 +88,10 @@ const BANDS: Readonly<Record<string, string>> = {
         } @else {
           <p class="line">Lo studio non ha ancora inviato informazioni sui documenti di questa gara.</p>
         }
+        @if (reason()) { <p class="note">{{ reason() }}</p> }
+        @if (tender().documents?.review; as files) {
+          <div class="review"><ui-doc-review [tenderId]="tender().id" [files]="files" [documentName]="rulesName()" (view)="view.emit($event)" (review)="review.emit($event)" /></div>
+        }
         <button type="button" uiButton variant="primary" (click)="upload.emit(tender().id)">Carica {{ rulesName().toLowerCase() }}</button>
       </ui-card>
     </div>
@@ -101,6 +106,7 @@ const BANDS: Readonly<Record<string, string>> = {
     dd small { display: block; font-weight: 400; font-size: 13px; color: var(--muted); }
     .note, .line { margin: 0 0 var(--s2); font-size: 14px; color: var(--muted); }
     .line[data-state='TOO_LARGE'] { color: var(--text); font-weight: 600; }
+    .review { margin-bottom: var(--s2); }
     .files { list-style: none; margin: 0 0 var(--s2); padding: 0; display: grid; gap: var(--s1); }
     .files li { display: flex; align-items: center; gap: var(--s1); min-width: 0; }
     .fname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
@@ -111,6 +117,8 @@ export class TenderSheetComponent {
   readonly view = output<TenderDocumentRequest>();
   readonly download = output<TenderDocumentRequest>();
   readonly upload = output<string>();
+  readonly review = output<TenderDocumentReview>();
+  protected readonly reason = computed(() => missingReasonLabel(this.tender()));
 
   protected readonly interest = computed(() => isInterestCall(this.tender()));
   protected readonly rulesName = computed(() => rulesDocumentName(this.tender()));

@@ -1,6 +1,6 @@
 import { HttpEventType } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
-import { TenderDocumentRequest } from '../ui/tender.models';
+import { TenderDocumentRequest, TenderDocumentReview } from '../ui/tender.models';
 import { TendersService } from './tenders.service';
 
 const MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
@@ -30,6 +30,15 @@ export function uploadFailure(e: unknown): string {
   return 'Impossibile caricare il documento: riprova tra poco.';
 }
 
+/** Why a judgement on a file could not be recorded, in words. */
+export function reviewFailure(e: unknown): string {
+  const status = (e as { status?: number } | null)?.status;
+  if (status === 503) return 'Studio non collegato: la verifica si salva quando il Mac dello studio è raggiungibile.';
+  if (status === 403) return 'Non hai il permesso di verificare i documenti.';
+  if (!status && e instanceof Error && e.message) return e.message;
+  return 'Impossibile salvare la verifica: riprova tra poco.';
+}
+
 /**
  * Open, save and upload the documents of a tender (D-31). Provided by each page that shows them, so every page has its own
  * messages. The file travels through the Hub without being kept there; it is only ever shown by the browser's own viewer.
@@ -42,6 +51,28 @@ export class TenderFiles {
   readonly busy = signal(false);
   readonly upload = signal<{ name: string; percent: number } | null>(null);
   readonly done = signal<string | null>(null);
+
+  private readonly reviewing = new Set<string>();
+
+  /** Records a person's judgement on a doubtful file (D-74); a second click on the same file waits for the first. */
+  review(r: TenderDocumentReview): void {
+    if (this.reviewing.has(r.documentId)) return;
+    this.reviewing.add(r.documentId);
+    this.error.set(null);
+    this.done.set(`Verifica di ${r.name} in corso…`);
+    this.service.reviewDocument(r.tenderId, r.documentId, r.accepted).subscribe({
+      next: () => {
+        this.reviewing.delete(r.documentId);
+        this.done.set(r.accepted ? `Confermato: ${r.name}. La lettura dei requisiti è in corso.` : `Rifiutato: ${r.name}. Il file non conta per la gara.`);
+        for (const delay of [2000, 20000, 90000]) setTimeout(() => this.service.load().subscribe(), delay);
+      },
+      error: (e: unknown) => {
+        this.reviewing.delete(r.documentId);
+        this.done.set(null);
+        this.error.set(reviewFailure(e));
+      },
+    });
+  }
 
   /**
    * Shows a kept document in a window of its own. The window is opened at once, while the click still counts for the

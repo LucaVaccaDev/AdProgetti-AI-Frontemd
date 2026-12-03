@@ -28,6 +28,8 @@ interface TenderDto {
   docState?: 'DISPONIBILE' | 'TROPPO_GRANDE' | 'DA_CARICARE';
   docs?: { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];
   analysis?: 'ANALIZZATA' | 'INCOMPLETA' | 'FALLITA' | null;
+  missingReason?: string | null;
+  review?: { id: string; name: string; size: number }[] | null;
   /** Summary of the comparison with the studio's requirements: a result only, never the studio's amounts. */
   cig?: string | null;
   cup?: string | null;
@@ -88,7 +90,7 @@ export function toTender(d: TenderDto, now: Date): Tender {
     publishedOn: d.published,
     source: d.source,
     ...(d.decision ? { decision: d.decision } : {}),
-    ...(d.docState ? { documents: { state: DOC_STATES[d.docState] ?? 'TO_UPLOAD', files: d.docs ?? [], analysis: d.analysis ?? null } } : {}),
+    ...(d.docState ? { documents: { state: DOC_STATES[d.docState] ?? 'TO_UPLOAD', files: d.docs ?? [], analysis: d.analysis ?? null, ...(d.missingReason ? { missingReason: d.missingReason } : {}), ...(d.review?.length ? { review: d.review } : {}) } } : {}),
   };
 }
 
@@ -159,6 +161,23 @@ export class TendersService {
       reportProgress: true,
       observe: 'events',
     });
+  }
+
+  /**
+   * Says whether a downloaded file the check could not confirm is the right document (D-74). A signed command to the
+   * studio: it completes only when the studio has recorded the judgement.
+   */
+  reviewDocument(tenderId: string, documentId: string, accepted: boolean) {
+    return this.http
+      .post<{ commandId: string }>(`/api/tenders/${encodeURIComponent(tenderId)}/documents/${encodeURIComponent(documentId)}/review`, { accepted })
+      .pipe(
+        switchMap((r) => this.system.await<unknown>(r.commandId)),
+        switchMap((c) =>
+          c.status === 'SUCCEEDED'
+            ? of(true)
+            : throwError(() => new Error(c.errorCode === 'NOT_FOUND' ? 'Il file è già stato verificato o non è più disponibile: aggiorna l’elenco.' : describeFailure(c))),
+        ),
+      );
   }
 
   /** Takes the decision back (cancels an acceptance, recovers a discarded tender). */

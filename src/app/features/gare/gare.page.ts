@@ -7,6 +7,7 @@ import { TenderFiles } from '../../core/tenders/tender-files';
 import { TendersService } from '../../core/tenders/tenders.service';
 import { TendersStore } from '../../core/tenders/tenders.store';
 import { PageHeaderComponent } from '../../core/ui/page-header.component';
+import { TenderDocumentReview } from '../../core/ui/tender.models';
 import { authoritySite, Compatibility, IconComponent, isInterestCall, Tender, TenderDocumentRequest, reasonLabel, UiButtonComponent, UiCardComponent, UiProgressComponent, UiTabsComponent, UiTenderCardComponent } from '../../core/ui/ui';
 
 const PAGE_SIZE = 24;
@@ -34,7 +35,7 @@ function decisionFailure(e: unknown): string {
   return 'Impossibile salvare la decisione: riprova tra poco.';
 }
 
-type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'integrated' | 'discarded' | 'excluded' | 'interest';
+type FilterId = 'all' | 'compatible' | 'accepted' | 'verify' | 'upload' | 'integrated' | 'discarded' | 'excluded' | 'interest';
 
 /** Lower case without accents, so "Ancona" and "ancónà" are the same word. */
 const fold = (s: string): string => s.normalize('NFD').replace(/\p{M}+/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
@@ -51,11 +52,16 @@ const isDiscarded = (t: Tender): boolean => t.category === 'DISCARDED' || t.deci
 /** Outside the studio's range of amounts (D-37): hidden from every tab but its own, never searched or read by the Edge. */
 const isExcluded = (t: Tender): boolean => t.amountBand === 'ESCLUSA';
 
+/** In range, not discarded, with no document that counts (D-74). A call for expressions of interest has none to look for. */
+const needsDocument = (t: Tender): boolean =>
+  !isDiscarded(t) && !isExcluded(t) && !isInterestCall(t) && !!t.documents && t.documents.state !== 'AVAILABLE';
+
 const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }> = {
   all: { label: 'Tutte', match: (t) => !isDiscarded(t) && !isExcluded(t) },
   compatible: { label: 'Compatibili', match: (t) => t.category === 'COMPATIBLE' && !isDiscarded(t) && !isExcluded(t) },
   accepted: { label: 'Accettate', match: (t) => t.decision?.value === 'ACCEPTED' },
   verify: { label: 'Da verificare', match: (t) => t.category === 'TO_VERIFY' && !t.decision && !isExcluded(t) },
+  upload: { label: 'Da caricare', match: needsDocument },
   integrated: { label: 'Appalti integrati', match: (t) => t.integrated && !isDiscarded(t) && !isExcluded(t) },
   interest: { label: 'Manifestazioni d’interesse', match: (t) => isInterestCall(t) && !isDiscarded(t) && !isExcluded(t) },
   discarded: { label: 'Scartate', match: isDiscarded },
@@ -108,6 +114,9 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
           </form>
         }
 
+        @if (filter() === 'upload') {
+          <p class="empty">Gare senza un documento di gara valido: aprite il sito, scaricatelo e caricatelo qui. {{ reviewCount() }} con file già trovati da verificare. Escluse le scartate, quelle fuori fascia e le manifestazioni d’interesse.</p>
+        }
         @if (compatBusy()) {
           <p class="empty" role="status">Confronto con i requisiti dello studio in corso…</p>
         }
@@ -166,7 +175,7 @@ const FILTERS: Record<FilterId, { label: string; match: (t: Tender) => boolean }
         @if (shown().length) {
           <div class="grid">
             @for (t of shown(); track t.id) {
-              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" (uploadDocument)="chooseFile($event)" [detailAllowed]="canReferences()" (showCompatibility)="showCompatibility($event)" />
+              <ui-tender-card [tender]="t" [threshold]="store.threshold()" (open)="openTender($event)" (accept)="decide($event, 'ACCEPTED')" (reject)="decide($event, 'REJECTED')" (restore)="undo($event)" (viewDocument)="viewDocument($event)" (downloadDocument)="downloadDocument($event)" (uploadDocument)="chooseFile($event)" (reviewDocument)="reviewFile($event)" [detailAllowed]="canReferences()" (showCompatibility)="showCompatibility($event)" />
             }
           </div>
           @if (remaining() > 0) {
@@ -389,6 +398,10 @@ export class GarePage implements OnInit {
   }
   protected downloadDocument(r: TenderDocumentRequest): void {
     this.files.download(r);
+  }
+  protected readonly reviewCount = computed(() => this.store.tenders().filter((t) => needsDocument(t) && t.documents?.review?.length).length);
+  protected reviewFile(r: TenderDocumentReview): void {
+    this.files.review(r);
   }
   protected chooseFile(tenderId: string): void {
     this.files.choose(tenderId);

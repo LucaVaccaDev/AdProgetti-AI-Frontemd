@@ -2,7 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FEASIBILITY_TINT, feasibilityState } from './feasibility';
 import { IconComponent } from './icon.component';
 import { formatAmount, formatDayMonth } from './it-format';
-import { isInterestCall, rulesDocumentName, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
+import { isInterestCall, rulesDocumentName, Tender, TenderDocumentRequest, statusLabel, documentSource, missingReasonLabel, TenderDocumentReview } from './tender.models';
+import { UiDocReviewComponent } from './ui-doc-review.component';
 import { UiFeasibilityRingComponent } from './ui-feasibility-ring.component';
 import { UiPillComponent } from './ui-pill.component';
 
@@ -12,7 +13,7 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
 @Component({
   selector: 'ui-tender-card',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [IconComponent, UiFeasibilityRingComponent, UiPillComponent],
+  imports: [IconComponent, UiFeasibilityRingComponent, UiPillComponent, UiDocReviewComponent],
   host: { '[attr.data-state]': 'state()' },
   template: `
     <div class="top" [style.background]="tint()">
@@ -59,7 +60,7 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
       }
       @if (!interest()) {
       }
-      <div class="extra">
+      <div class="extra" [class.missing]="missing()">
       @if (!interest() && tender().feasibilityEstimated) {
         <p class="docs">Stima dall'importo, senza il disciplinare.</p>
       } @else if (!interest() && tender().feasibilityProvisional) {
@@ -70,7 +71,14 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
       }
       @if (docLine(); as line) {
         <p class="docs" [attr.data-state]="tender().documents?.state">{{ line }}</p>
-        <button type="button" class="mini upload" (click)="uploadDocument.emit(tender().id)" [attr.aria-label]="'Carica un documento per la gara ' + tender().title">Carica disciplinare</button>
+        @if (toReview().length) {
+          <ui-doc-review [tenderId]="tender().id" [files]="toReview()" [documentName]="rulesName()" (view)="viewDocument.emit($event)" (review)="reviewDocument.emit($event)" />
+        }
+        <button type="button" class="mini upload" (click)="uploadDocument.emit(tender().id)" [attr.aria-label]="'Carica un documento per la gara ' + tender().title">Carica {{ rulesName().toLowerCase() }}</button>
+        @if (missing() && !interest()) {
+          @if (reason()) { <p class="docs why">{{ reason() }}</p> }
+          @if (source(); as s) { <p class="docs"><a [href]="s.href" target="_blank" rel="noopener noreferrer">{{ s.label }}</a></p> }
+        }
         @if (files().length) {
           <ul class="files">
             @for (file of files(); track file.id) {
@@ -103,6 +111,7 @@ const SOURCE_NAMES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCO
     .entity, .due { font-size: 13px; color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .entity { white-space: normal; line-height: 1.3; height: 2.6em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
     .extra { height: 128px; margin-top: 6px; overflow-y: auto; }
+    .extra.missing { height: 168px; }
     .due { display: inline-flex; align-items: center; gap: 6px; }
     .amount { font-size: 13px; font-weight: 600; white-space: nowrap; }
     .actions { display: flex; gap: var(--s1); flex: none; }
@@ -139,6 +148,8 @@ export class UiTenderCardComponent {
   readonly showCompatibility = output<string>();
   /** The user wants to add a document by hand (the page asks for the file and sends it). */
   readonly uploadDocument = output<string>();
+  /** A person's judgement on a downloaded file the check could not confirm (D-74). */
+  readonly reviewDocument = output<TenderDocumentReview>();
   /** Saves a kept document of the tender. */
   readonly downloadDocument = output<TenderDocumentRequest>();
 
@@ -165,8 +176,14 @@ export class UiTenderCardComponent {
       return `${rulesDocumentName(this.tender())}: ${n === 1 ? '1 documento' : n + ' documenti'} · ${read}`;
     }
     const name = rulesDocumentName(this.tender());
+    if (d.review?.length) return `${name}: ${d.review.length === 1 ? '1 file' : d.review.length + ' file'} da verificare`;
     return d.state === 'TOO_LARGE' ? `${name} oltre 100 MB: da caricare a mano` : `${name} non scaricato: da caricare`;
   });
+  protected readonly rulesName = computed(() => rulesDocumentName(this.tender()));
+  protected readonly missing = computed(() => !!this.tender().documents && this.tender().documents!.state !== 'AVAILABLE');
+  protected readonly toReview = computed(() => this.tender().documents?.review ?? []);
+  protected readonly reason = computed(() => missingReasonLabel(this.tender()));
+  protected readonly source = computed(() => documentSource(this.tender()));
   /** Only documents the studio really keeps can be opened. */
   protected readonly files = computed(() => {
     const d = this.tender().documents;

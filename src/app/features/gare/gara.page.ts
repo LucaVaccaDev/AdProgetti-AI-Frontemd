@@ -36,7 +36,7 @@ import { TenderSheetComponent } from './tender-sheet.view';
     @if (detail(); as d) {
       <app-tender-detail-view [detail]="d" />
     } @else if (tender(); as t) {
-      <app-tender-sheet [tender]="t" (view)="files.view($event)" (download)="files.download($event)" (upload)="files.choose($event)" />
+      <app-tender-sheet [tender]="t" (view)="files.view($event)" (download)="files.download($event)" (upload)="files.choose($event)" (review)="files.review($event)" />
     } @else {
       <ui-card title="Gara non disponibile">
         <p class="empty">Questa gara non è tra quelle monitorate: potrebbe essere scaduta o rimossa dall’elenco.</p>
