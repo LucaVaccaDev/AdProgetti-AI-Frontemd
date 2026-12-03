@@ -23,7 +23,7 @@ interface TenderDto {
   hintUrl?: string | null;
   authorityUrl?: string | null;
   amountBand?: string | null;
-  noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA' | null;
+  noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA' | 'CONCORSO' | null;
   decision?: TenderDecision;
   docState?: 'DISPONIBILE' | 'TROPPO_GRANDE' | 'DA_CARICARE';
   docs?: { id: string; name: string; size: number; origin: 'SCARICATO' | 'CARICATO' }[];

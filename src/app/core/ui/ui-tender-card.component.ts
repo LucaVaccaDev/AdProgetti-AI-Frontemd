@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { FEASIBILITY_TINT, feasibilityState } from './feasibility';
 import { IconComponent } from './icon.component';
 import { formatAmount, formatDayMonth } from './it-format';
-import { isInterestCall, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
+import { isInterestCall, rulesDocumentName, Tender, TenderDocumentRequest, statusLabel } from './tender.models';
 import { UiFeasibilityRingComponent } from './ui-feasibility-ring.component';
 import { UiPillComponent } from './ui-pill.component';
 
@@ -162,9 +162,10 @@ export class UiTenderCardComponent {
     if (d.state === 'AVAILABLE') {
       const n = d.files.length;
       const read = d.analysis === 'ANALIZZATA' ? 'analizzato' : d.analysis === 'INCOMPLETA' ? 'analisi incompleta' : d.analysis === 'FALLITA' ? 'analisi non riuscita' : 'analisi in corso';
-      return `Disciplinare: ${n === 1 ? '1 documento' : n + ' documenti'} · ${read}`;
+      return `${rulesDocumentName(this.tender())}: ${n === 1 ? '1 documento' : n + ' documenti'} · ${read}`;
     }
-    return d.state === 'TOO_LARGE' ? 'Disciplinare oltre 100 MB: da caricare a mano' : 'Disciplinare non scaricato: da caricare';
+    const name = rulesDocumentName(this.tender());
+    return d.state === 'TOO_LARGE' ? `${name} oltre 100 MB: da caricare a mano` : `${name} non scaricato: da caricare`;
   });
   /** Only documents the studio really keeps can be opened. */
   protected readonly files = computed(() => {

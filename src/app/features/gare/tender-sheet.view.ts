@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { formatAmount } from '../../core/ui/it-format';
-import { authoritySite, hintSite, institutionalSite, isThirdPartySite, isInterestCall, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
+import { authoritySite, hintSite, institutionalSite, isThirdPartySite, isInterestCall, rulesDocumentName, safeLink, Tender, TenderDocumentRequest } from '../../core/ui/tender.models';
 import { UiButtonComponent, UiCardComponent, UiHeroComponent, UiPillComponent } from '../../core/ui/ui';
 
 const SOURCES: Readonly<Record<string, string>> = { TED: 'TED', EUROPACONCORSI: 'Europaconcorsi', INFORDAT: 'Infordat' };
@@ -70,7 +70,7 @@ const BANDS: Readonly<Record<string, string>> = {
         }
       </ui-card>
 
-      <ui-card title="Disciplinare e documenti">
+      <ui-card [title]="rulesName() + ' e documenti'">
         @if (tender().documents; as d) {
           <p class="line" [attr.data-state]="d.state">{{ docLine() }}</p>
           @if (d.state === 'AVAILABLE' && d.files.length) {
@@ -87,7 +87,7 @@ const BANDS: Readonly<Record<string, string>> = {
         } @else {
           <p class="line">Lo studio non ha ancora inviato informazioni sui documenti di questa gara.</p>
         }
-        <button type="button" uiButton variant="primary" (click)="upload.emit(tender().id)">Carica disciplinare</button>
+        <button type="button" uiButton variant="primary" (click)="upload.emit(tender().id)">Carica {{ rulesName().toLowerCase() }}</button>
       </ui-card>
     </div>
   `,
@@ -113,6 +113,7 @@ export class TenderSheetComponent {
   readonly upload = output<string>();
 
   protected readonly interest = computed(() => isInterestCall(this.tender()));
+  protected readonly rulesName = computed(() => rulesDocumentName(this.tender()));
   protected readonly amount = computed(() => (this.tender().amount === null ? 'non indicato' : formatAmount(this.tender().amount!, false)));
   protected readonly band = computed(() => BANDS[this.tender().amountBand ?? ''] ?? '');
   protected readonly source = computed(() => SOURCES[this.tender().source ?? ''] ?? '');
@@ -137,7 +138,7 @@ export class TenderSheetComponent {
       const read = d.analysis === 'ANALIZZATA' ? 'requisiti letti' : d.analysis === 'INCOMPLETA' ? 'lettura incompleta' : d.analysis === 'FALLITA' ? 'lettura non riuscita' : 'lettura in corso';
       return `${d.files.length === 1 ? '1 documento conservato' : d.files.length + ' documenti conservati'} · ${read}`;
     }
-    return d.state === 'TOO_LARGE' ? 'Disciplinare oltre 100 MB: va caricato a mano.' : 'Disciplinare non scaricato: caricalo qui per far calcolare la fattibilità.';
+    return d.state === 'TOO_LARGE' ? `${this.rulesName()} oltre 100 MB: va caricato a mano.` : `${this.rulesName()} non scaricato: caricalo qui per far calcolare la fattibilità.`;
   });
 
   protected request(f: { id: string; name: string }): TenderDocumentRequest {

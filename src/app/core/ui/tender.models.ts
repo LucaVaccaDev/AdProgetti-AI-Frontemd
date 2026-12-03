@@ -46,7 +46,7 @@ export interface Tender {
   /** Where the tender was found: TED or EUROPACONCORSI. */
   source?: string;
   /** MANIFESTAZIONE_INTERESSE for a call for expressions of interest: no requirements, so no percentage (D-39). */
-  noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA';
+  noticeKind?: 'MANIFESTAZIONE_INTERESSE' | 'GARA' | 'CONCORSO';
   /** Set when somebody at the studio accepted or discarded it. */
   decision?: TenderDecision;
   /** Local date `yyyy-mm-dd` of the publication. */
@@ -130,6 +130,9 @@ export interface TenderSummary {
 }
 
 /** A call for expressions of interest has nothing to compare with the studio: no feasibility is shown. */
+/** The document that holds the rules: for a competition it is the bando di concorso (D-71). */
+export const rulesDocumentName = (t: Pick<Tender, 'noticeKind'>): string => (t.noticeKind === 'CONCORSO' ? 'Bando di concorso' : 'Disciplinare');
+
 export const isInterestCall = (t: Pick<Tender, 'noticeKind'>): boolean => t.noticeKind === 'MANIFESTAZIONE_INTERESSE';
 
 /** Links come from outside (publishing portals): only plain https, no credentials in the address. */
